@@ -165,7 +165,7 @@
           <ThermalConductivity>0.13</ThermalConductivity>
           <FaceGasPermeability>0</FaceGasPermeability>
           <RadiativeConductivity>0.20</RadiativeConductivity>
-          <MaxPressureDeltaKpa>200</MaxPressureDeltaKpa>
+          <MaxPressureDeltaKpa>100</MaxPressureDeltaKpa>
         </Properties>
       </li>
     </modExtensions>
