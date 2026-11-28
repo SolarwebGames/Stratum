@@ -1,0 +1,82 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <OutputType>Library</OutputType>
+    <RootNamespace>SolarWeb.Stratum.CE</RootNamespace>
+    <AssemblyName>SolarWeb.Stratum.CE</AssemblyName>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>12.0</LangVersion>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <Optimize>False</Optimize>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <GenerateDebugInfo>true</GenerateDebugInfo>
+    <Nullable>enable</Nullable>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>embedded</DebugType>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <RimWorldVersion>1.6</RimWorldVersion>
+  </PropertyGroup>
+
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>embedded</DebugType>
+    <Optimize>false</Optimize>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <OutputPath>..\..\..\..\Mod\Compat\ceteam.combatextended\$(RimWorldVersion)\Assemblies\</OutputPath>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>..\..\..\..\Mod\Compat\ceteam.combatextended\$(RimWorldVersion)\Assemblies\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- Explicit items, matching the 1.7 shims: see Stratum.1.6.csproj for why. -->
+    <EnableDefaultItems>false</EnableDefaultItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="**\*.cs" Exclude="obj\**\*.cs;bin\**\*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\Stratum.1.6.csproj">
+      <Private>false</Private>
+    </ProjectReference>
+  </ItemGroup>
+
+  <!--
+    Combat Extended as a prebuilt assembly rather than by ProjectReference, matching the 1.7 shim
+    and the other three upstream mods.
+
+    Referencing the vendored upstream project made our build build *and clean* Combat Extended.
+    CombatExtended.csproj writes to ReferenceCode/CombatExtended/Assemblies, which is the very
+    file the 1.7 shim reads by HintPath - and a HintPath creates no dependency edge, so a solution
+    rebuild would Clean that DLL away and then race to recompile it while the 1.7 shim was already
+    compiling against it. That surfaced as "The type or namespace name 'CombatExtended' could not
+    be found" in a project nobody had touched.
+
+    With this reference nothing in our build builds or cleans anything under ReferenceCode.
+  -->
+  <ItemGroup>
+    <Reference Include="CombatExtended">
+      <HintPath>..\..\..\..\ReferenceCode\CombatExtended\Assemblies\CombatExtended.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Import Project="..\..\..\..\Stratum.RimWorld16.targets" />
+
+</Project>

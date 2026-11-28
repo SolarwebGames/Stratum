@@ -1,0 +1,87 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    SolarWeb.Stratum.SOS2 for RimWorld 1.7. Fork of the 1.6 shim under Source/1.6/Compat.
+    See Source/1.7/README.md for why the two versions are separate trees rather than one
+    multi-targeted project.
+  -->
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <OutputType>Library</OutputType>
+    <RootNamespace>SolarWeb.Stratum.SOS2</RootNamespace>
+    <AssemblyName>SolarWeb.Stratum.SOS2</AssemblyName>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>12.0</LangVersion>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>enable</Nullable>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>embedded</DebugType>
+    <WarningLevel>4</WarningLevel>
+
+    <RimWorldVersion>1.7</RimWorldVersion>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
+
+    <!--
+      All default item globs off, not just Compile. MSBuild's {CandidateAssemblyFiles} search path
+      resolves references against None/Content items before HintPath, so with the globs live the DLLs
+      vendored under ReferenceCode/ hijack Assembly-CSharp and 0Harmony - binding this project to a
+      publicized RimWorld 1.6 and Harmony 2.1 instead of the 1.7 install.
+    -->
+    <EnableDefaultItems>false</EnableDefaultItems>
+  </PropertyGroup>
+
+  <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
+    <Optimize>false</Optimize>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
+    <Optimize>true</Optimize>
+    <DefineConstants>TRACE</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <OutputPath>..\..\..\..\Mod\Compat\kentington.saveourship2\$(RimWorldVersion)\Assemblies\</OutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="**\*.cs" Exclude="obj\**\*.cs;bin\**\*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\Stratum.1.7.csproj">
+      <Private>false</Private>
+    </ProjectReference>
+  </ItemGroup>
+
+  <!--
+    Save Our Ship 2, referenced as a prebuilt assembly rather than by ProjectReference: the upstream
+    project targets net48 and a net10.0 project cannot reference it (NU1201). SOS2 has no 1.7
+    release, so this shim compiles but cannot load until it does.
+  -->
+  <ItemGroup>
+    <Reference Include="ShipsHaveInsides">
+      <HintPath>..\..\..\..\ReferenceCode\SaveOurShip2\1.6\Assemblies\ShipsHaveInsides.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+  </ItemGroup>
+
+  <!--
+    Compile-time-only facade that resolves the upstream mod's [UnityEngine.CoreModule] typerefs to
+    UnityStubs' types. Required because this shim compiles against the upstream mod's 1.6 assembly,
+    which was built against real Unity; see the facade's own csproj for the full reasoning. Never
+    shipped.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\Compat.Facades\UnityEngine.CoreModule\UnityEngine.CoreModule.csproj">
+      <Private>false</Private>
+    </ProjectReference>
+  </ItemGroup>
+
+  <Import Project="..\..\..\..\Stratum.RimWorld17.targets" />
+
+</Project>

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Regenerates the UnityEngine.CoreModule facade's type-forwarder list from the game's UnityStubs.dll.
+    Standalone build tool, deliberately not in Stratum.sln. See ../UnityEngine.CoreModule/README.md.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>FacadeGen</AssemblyName>
+  </PropertyGroup>
+
+</Project>

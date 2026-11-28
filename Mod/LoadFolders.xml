@@ -1,12 +1,48 @@
+<!--
+  Stratum ships one mod folder for two game versions.
+
+  Shared content (Defs, Patches, Languages, the roof asset bundle) lives in Common/. The version
+  folders hold only the assembly, because the 1.6 build is net48 and the 1.7 build is net10.0 and
+  neither can load on the other game. "Common" is RimWorld's own convention
+  (ModContentPack.CommonFolderName) and exists in both versions.
+
+  Ordering matters: ModContentPack.InitLoadFolders walks each block in REVERSE and appends to
+  foldersToLoadDescendingOrder, and GetAllFilesForMod keys files by relative path keeping the first
+  hit - so the LAST <li> in a block wins on collisions. Common is listed first so a version folder
+  can override it.
+
+  Note also that when a matching <vX.Y> block exists, InitLoadFolders returns before its automatic
+  Common/ and root fallbacks, which is why Common has to be listed explicitly here.
+
+  Per-package Common folders carry the XML-only part of each compat payload so it is not duplicated
+  per version. ferny.BetterArchitect and rebuild.cotr.doorsandcorners are XML-only and have no
+  version folder at all.
+-->
 <LoadFolders>
   <v1.6>
+    <li>Common</li>
     <li>1.6</li>
+    <li IfModActive="kentington.saveourship2">Compat/kentington.saveourship2/Common</li>
     <li IfModActive="kentington.saveourship2">Compat/kentington.saveourship2/1.6</li>
     <li IfModActive="CETeam.CombatExtended">Compat/ceteam.combatextended/1.6</li>
-    <li IfModActive="ReBuild.COTR.DoorsAndCorners">Compat/rebuild.cotr.doorsandcorners/1.6</li>
+    <li IfModActive="ReBuild.COTR.DoorsAndCorners">Compat/rebuild.cotr.doorsandcorners/Common</li>
+    <li IfModActive="Dubwise.DubsSkylights">Compat/dubwise.dubsskylights/Common</li>
     <li IfModActive="Dubwise.DubsSkylights">Compat/dubwise.dubsskylights/1.6</li>
     <li IfModActive="sjaandi.realtiltmod">Compat/sjaandi.realtiltmod/1.6</li>
-    <li IfModActive="ferny.BetterArchitect">Compat/ferny.BetterArchitect/1.6</li>
+    <li IfModActive="ferny.BetterArchitect">Compat/ferny.BetterArchitect/Common</li>
     <li IfModActive="Telardo.MultiFloors">Compat/telardo.multifloors/1.6</li>
   </v1.6>
+  <v1.7>
+    <li>Common</li>
+    <li>1.7</li>
+    <li IfModActive="kentington.saveourship2">Compat/kentington.saveourship2/Common</li>
+    <li IfModActive="kentington.saveourship2">Compat/kentington.saveourship2/1.7</li>
+    <li IfModActive="CETeam.CombatExtended">Compat/ceteam.combatextended/1.7</li>
+    <li IfModActive="ReBuild.COTR.DoorsAndCorners">Compat/rebuild.cotr.doorsandcorners/Common</li>
+    <li IfModActive="Dubwise.DubsSkylights">Compat/dubwise.dubsskylights/Common</li>
+    <li IfModActive="Dubwise.DubsSkylights">Compat/dubwise.dubsskylights/1.7</li>
+    <li IfModActive="sjaandi.realtiltmod">Compat/sjaandi.realtiltmod/1.7</li>
+    <li IfModActive="ferny.BetterArchitect">Compat/ferny.BetterArchitect/Common</li>
+    <li IfModActive="Telardo.MultiFloors">Compat/telardo.multifloors/1.7</li>
+  </v1.7>
 </LoadFolders>

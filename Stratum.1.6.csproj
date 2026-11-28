@@ -1,0 +1,90 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <OutputType>Library</OutputType>
+    <RootNamespace>SolarWeb.Stratum</RootNamespace>
+    <AssemblyName>SolarWeb.Stratum</AssemblyName>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>12.0</LangVersion>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <Optimize>False</Optimize>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <GenerateDebugInfo>true</GenerateDebugInfo>
+    <Nullable>enable</Nullable>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>embedded</DebugType>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!--
+      Deploy target. Was a drive-root-relative "Steam\steamapps\..." path, which only resolved on a
+      machine where the repo sat under a Steam library root; RimWorldDir matches what the 1.7 project
+      and Kalyphos use and is overridable with -p:RimWorldDir=<path with trailing slash>.
+    -->
+    <RimWorldDir Condition=" '$(RimWorldDir)' == '' ">D:\Steam\steamapps\common\RimWorld\</RimWorldDir>
+    <RimWorldVersion>1.6</RimWorldVersion>
+  </PropertyGroup>
+
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>embedded</DebugType>
+    <Optimize>false</Optimize>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <OutputPath>$(MSBuildProjectDirectory)\Mod\$(RimWorldVersion)\Assemblies\</OutputPath>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>$(MSBuildProjectDirectory)\Mod\$(RimWorldVersion)\Assemblies\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+
+
+  <PropertyGroup Condition="'$(OS)' == 'Windows_NT'">
+    <!--
+      Stages the whole Mod/ tree into the game. Excluding Assemblies stops this build from copying the
+      *other* framework's output (Mod/1.7/Assemblies) over anything, and vice versa - each version
+      folder is populated by its own project's OutputPath.
+    -->
+    <PostBuildEvent>xcopy $(MSBuildProjectDirectory)\Mod\ $(RimWorldDir)Mods\Stratum\ /s /e /h /i /y /exclude:$(MSBuildProjectDirectory)\deploy-exclude.txt</PostBuildEvent>
+  </PropertyGroup>
+
+
+  <!--
+    Sources are listed explicitly rather than left to the SDK's default globs.
+
+    This project used to glob the whole project directory and carry a Remove for every sibling that
+    was not 1.6 source. That is a standing trap: every new folder - the 1.7 fork, the compat shims,
+    the UnityEngine.CoreModule facade - silently compiles into this assembly until someone remembers
+    to exclude it, and the symptom is several hundred duplicate-type errors. Worse, the default
+    None/Content globs feed MSBuild's {CandidateAssemblyFiles} search path, which resolves references
+    ahead of HintPath, so globbing ReferenceCode/ lets a vendored DLL hijack Assembly-CSharp.
+
+    With EnableDefaultItems off, adding a folder cannot affect this project at all.
+  -->
+  <PropertyGroup>
+    <EnableDefaultItems>false</EnableDefaultItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      Compat/ holds the per-mod compatibility shims, which are their own projects under
+      Source\1.6\Compat. They sit inside this version folder so everything for one game
+      version lives together, which means the main assembly has to exclude them explicitly or it
+      would compile each shim into itself.
+    -->
+    <Compile Include="Source\1.6\**\*.cs"
+             Exclude="Source\1.6\Compat\**" />
+  </ItemGroup>
+  <Import Project="Stratum.RimWorld16.targets" />
+
+</Project>
