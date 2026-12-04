@@ -1,0 +1,90 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Stratum for RimWorld 1.7.
+
+    1.7 dropped Unity: the game runs on the Brutal engine (Vulkan) under CoreCLR net10.0, and every
+    "UnityEngine*" / "Unity.*" assembly reference is redirected to UnityStubs.dll at load time
+    (WaylithClr.AssemblyNameRedirects in RimWorld.runtimeconfig.json). The source keeps its
+    `using UnityEngine;` unchanged and simply compiles against UnityStubs instead of the old Unity
+    assemblies.
+
+    This builds Source/1.7, the 1.7 fork. Stratum.csproj builds Source/1.6 as net48. The two
+    assemblies have the same name and land in different version folders, so RimWorld picks the right
+    one; see Mod/LoadFolders.xml.
+  -->
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <OutputType>Library</OutputType>
+    <RootNamespace>SolarWeb.Stratum</RootNamespace>
+    <AssemblyName>SolarWeb.Stratum</AssemblyName>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>12.0</LangVersion>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>enable</Nullable>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>embedded</DebugType>
+    <WarningLevel>4</WarningLevel>
+
+    <RimWorldVersion>1.7</RimWorldVersion>
+
+    <!--
+      A mod is a bare directory of managed DLLs with no deps.json, so the SDK's framework
+      reference/runtime-pack machinery has nothing to contribute.
+    -->
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
+
+    <!--
+      EnableDefaultItems, not just EnableDefaultCompileItems: the SDK globs None/Content across the
+      whole project directory too, and MSBuild's {CandidateAssemblyFiles} search path resolves
+      references against those items *before* HintPath. With the globs live, the DLLs vendored under
+      ReferenceCode/ become resolution candidates - this project silently bound Assembly-CSharp to
+      CombatExtended's publicized RimWorld *1.6* assembly and 0Harmony to SaveOurShip2's Harmony 2.1,
+      which produced a flood of bogus "cannot change access modifiers" and "Color is defined in an
+      assembly that is not referenced (UnityEngine.CoreModule)" errors. Turning every default item
+      off means the only candidates are the ones declared below.
+    -->
+    <EnableDefaultItems>false</EnableDefaultItems>
+  </PropertyGroup>
+
+  <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
+    <Optimize>false</Optimize>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
+    <Optimize>true</Optimize>
+    <DefineConstants>TRACE</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <OutputPath>$(MSBuildProjectDirectory)\Mod\$(RimWorldVersion)\Assemblies\</OutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      Compat/ holds the per-mod compatibility shims, which are their own projects under
+      Source\1.7\Compat. They sit inside this version folder so everything for one game
+      version lives together, which means the main assembly has to exclude them explicitly or it
+      would compile each shim into itself.
+    -->
+    <Compile Include="Source\1.7\**\*.cs"
+             Exclude="Source\1.7\Compat\**" />
+  </ItemGroup>
+
+  <Import Project="Stratum.RimWorld17.targets" />
+
+  <!--
+    Stages the whole Mod/ tree into the game. Both version folders are build output of their own
+    project, so the staging tree is self-consistent; excluding Assemblies stops a previous build of
+    the *other* framework from being copied over the one just produced.
+  -->
+  <PropertyGroup Condition="'$(OS)' == 'Windows_NT'">
+    <PostBuildEvent>xcopy $(MSBuildProjectDirectory)\Mod\ $(RimWorldDir)Mods\Stratum\ /s /e /h /i /y /exclude:$(MSBuildProjectDirectory)\deploy-exclude.txt</PostBuildEvent>
+  </PropertyGroup>
+
+</Project>

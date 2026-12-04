@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A compile-time-only facade assembly named UnityEngine.CoreModule whose types are all forwarded to
+    UnityStubs.
+
+    Why this exists: the Source_Compat/<pkg>/1.7 shims compile against the upstream mods' *1.6*
+    assemblies (CombatExtended, RealTiltMod, MultiFloors), because none of those mods has a 1.7 build
+    yet. Those assemblies were compiled against real Unity, so their public signatures are expressed
+    in terms of [UnityEngine.CoreModule]UnityEngine.Vector3 and friends. To call into them the
+    compiler must be able to resolve an assembly by that name - and crucially it must resolve those
+    typerefs to the *same* Vector3 that UnityStubs provides, or every call site is a type mismatch.
+    Type forwarding is exactly that mechanism.
+
+    Referencing Krafs.Rimworld.Ref's real UnityEngine.CoreModule instead does not work: it defines its
+    own Vector3, so the upstream API and Stratum's own code would be using two unrelated types.
+
+    This is never shipped (every reference to it is Private=False). At runtime nothing needs it:
+    WaylithClr.AssemblyNameRedirects maps "UnityEngine*" to UnityStubs, which is where the forwarders
+    point anyway. It becomes unnecessary the moment each upstream mod ships a 1.7 build.
+  -->
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <AssemblyName>UnityEngine.CoreModule</AssemblyName>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>12.0</LangVersion>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <Nullable>disable</Nullable>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
+    <!-- The upstream assemblies reference UnityEngine.CoreModule 0.0.0.0, so match it. -->
+    <AssemblyVersion>0.0.0.0</AssemblyVersion>
+    <FileVersion>0.0.0.0</FileVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Forwarders.g.cs" />
+  </ItemGroup>
+
+  <Import Project="..\..\Stratum.RimWorld17.targets" />
+
+</Project>

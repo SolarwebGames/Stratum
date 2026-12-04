@@ -1,0 +1,60 @@
+<Project>
+
+  <!--
+    References to the RimWorld 1.7 install and to Harmony, shared by Stratum.1.7.csproj and every
+    Source_Compat/<pkg>/1.7 shim.
+
+    None of these are copied into the mod's Assemblies folder: RimWorld has already loaded them, and
+    shipping a second copy risks binding against a stale one after a game or Harmony update.
+  -->
+
+  <!--
+    Where the 1.7 game and its mod dependencies live. Defined here rather than per project so one
+    definition covers the main assembly and all the shims. Overridable, e.g.
+    -p:RimWorldDir=<path with trailing slash>.
+  -->
+  <PropertyGroup>
+    <RimWorldDir Condition=" '$(RimWorldDir)' == '' ">D:\Steam\steamapps\common\RimWorld\</RimWorldDir>
+    <WorkshopDir Condition=" '$(WorkshopDir)' == '' ">D:\Steam\steamapps\workshop\content\294100\</WorkshopDir>
+    <HarmonyDir Condition=" '$(HarmonyDir)' == '' ">$(WorkshopDir)2009463077\1.7\Assemblies\</HarmonyDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp">
+      <HintPath>$(RimWorldDir)Assembly-CSharp.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <!-- Unity API compatibility: satisfies `using UnityEngine;` on the post-Unity engine. -->
+    <Reference Include="UnityStubs">
+      <HintPath>$(RimWorldDir)UnityStubs.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <!--
+      The engine assembly. Needed even though Stratum never names a Waylith type: UnityStubs'
+      Graphics.DrawMesh overload set includes overloads whose parameters (DrawPropertyBlock, and a
+      Material type) live in Waylith, and overload resolution cannot consider - or reject - those
+      candidates without it.
+    -->
+    <Reference Include="Waylith">
+      <HintPath>$(RimWorldDir)Waylith.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <!--
+      Harmony is a mod dependency, not a game assembly. Referenced from the Workshop mod's own 1.7
+      build (Harmony 3.0.1.0, which lists 1.7 in supportedVersions) so the compile target matches what
+      is actually loaded; Lib.Harmony.Ref only ships .NET Framework reference assemblies.
+    -->
+    <Reference Include="0Harmony">
+      <HintPath>$(HarmonyDir)0Harmony.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="VerifyRimWorld17Assemblies" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(RimWorldDir)UnityStubs.dll')"
+           Text="UnityStubs.dll not found under RimWorldDir '$(RimWorldDir)'. This project needs a RimWorld 1.7 (post-Unity) install. Set -p:RimWorldDir=&lt;game install path, trailing slash&gt;." />
+    <Error Condition="!Exists('$(HarmonyDir)0Harmony.dll')"
+           Text="0Harmony.dll not found under HarmonyDir '$(HarmonyDir)'. Set -p:HarmonyDir=&lt;Harmony mod 1.7 Assemblies path, trailing slash&gt; or -p:WorkshopDir=&lt;workshop content\294100 path, trailing slash&gt;." />
+  </Target>
+
+</Project>

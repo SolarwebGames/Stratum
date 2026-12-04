@@ -1,0 +1,20 @@
+<Project>
+
+  <!--
+    References for the RimWorld 1.6 build, shared by Stratum.1.6.csproj and every
+    Source/1.6/Compat/<packageId> shim. The 1.7 counterpart is Stratum.RimWorld17.targets.
+
+    1.6 is the Unity era, so this is just reference assemblies from NuGet - unlike 1.7, which has no
+    reference assemblies and is referenced straight out of the game install. That is the one real
+    asymmetry between the two targets files, and it is the game's, not ours.
+
+    Note the Krafs assemblies are *publicized*: protected and private members appear as public. That
+    is why the 1.6 build compiles source the 1.7 build rejects with CS0507 ("cannot change access
+    modifiers when overriding") if the two trees ever drift on an override's accessibility.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Krafs.Rimworld.Ref" Version="1.6.4633" />
+    <PackageReference Include="Lib.Harmony.Ref" Version="2.4.2" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,30 @@
+<Project>
+
+  <!--
+    Per-project obj/ and bin/.
+
+    Stratum.csproj (net48, RimWorld 1.6) and Stratum.1.7.csproj (net10.0, RimWorld 1.7) sit in this
+    one directory, so by default they share a single obj/ and therefore a single
+    project.assets.json. Building either alone appears to work because its restore rewrites the file,
+    but a solution build fails with NETSDK1005 ("assets file doesn't have a target for net10.0") as
+    soon as the other project's restore wins the race.
+
+    Must live in Directory.Build.props rather than the csprojs: BaseIntermediateOutputPath has to be
+    set before the SDK props are imported for NuGet restore to honour it.
+  -->
+  <!--
+    Relocating the intermediate path means the SDK's default globs no longer exclude the old obj/ and
+    the sibling project's obj/<name>/, so a default-globbing project would sweep in their generated
+    .AssemblyAttributes.cs and fail with a duplicate TargetFrameworkAttribute. Every project here now
+    lists its items explicitly, but these stay excluded so adding one that does not cannot hit it.
+  -->
+  <PropertyGroup>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj\**;bin\**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <BaseIntermediateOutputPath>$(MSBuildProjectDirectory)\obj\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
+    <BaseOutputPath Condition=" '$(BaseOutputPath)' == '' ">$(MSBuildProjectDirectory)\bin\$(MSBuildProjectName)\</BaseOutputPath>
+  </PropertyGroup>
+
+</Project>
