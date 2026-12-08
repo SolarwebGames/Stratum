@@ -13,6 +13,13 @@
   <SolarWeb_Stratum_Program_Educational>Educational</SolarWeb_Stratum_Program_Educational>
   <SolarWeb_Stratum_Program_Analytical>Analytical</SolarWeb_Stratum_Program_Analytical>
   <SolarWeb_Stratum_Program_SleepAid>Sleep Aid</SolarWeb_Stratum_Program_SleepAid>
+  <SolarWeb_Stratum_ProgramEffect_None>No active broadcast.</SolarWeb_Stratum_ProgramEffect_None>
+  <SolarWeb_Stratum_ProgramEffect_Calming>Boosts colonist mood (+2 mood).</SolarWeb_Stratum_ProgramEffect_Calming>
+  <SolarWeb_Stratum_ProgramEffect_Inspirational>Increases global work speed (+1% work speed).</SolarWeb_Stratum_ProgramEffect_Inspirational>
+  <SolarWeb_Stratum_ProgramEffect_Educational>Increases learning rate (+5% global learning factor).</SolarWeb_Stratum_ProgramEffect_Educational>
+  <SolarWeb_Stratum_ProgramEffect_Analytical>Increases research speed (+4% research speed).</SolarWeb_Stratum_ProgramEffect_Analytical>
+  <SolarWeb_Stratum_ProgramEffect_SleepAid>Slows rest fall rate (-5% rest fall rate).</SolarWeb_Stratum_ProgramEffect_SleepAid>
+  <SolarWeb_Stratum_ProgramEffectLine>Effect: {0}</SolarWeb_Stratum_ProgramEffectLine>
   <SolarWeb_Stratum_ConnectedSpeakersCount>Connected speakers: {0}</SolarWeb_Stratum_ConnectedSpeakersCount>
   <SolarWeb_Stratum_SpeakerConnected>Transmitter Connection: Connected</SolarWeb_Stratum_SpeakerConnected>
   <SolarWeb_Stratum_SpeakerDisconnected>Transmitter Connection: Disconnected</SolarWeb_Stratum_SpeakerDisconnected>

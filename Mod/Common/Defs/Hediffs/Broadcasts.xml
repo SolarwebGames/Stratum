@@ -4,7 +4,7 @@
   <HediffDef>
     <defName>SolarWeb-Stratum-PA_Calming_Hediff</defName>
     <label>calming audio</label>
-    <description>Soothing sounds playing from the local PA speaker.</description>
+    <description>Soothing sounds playing from the local PA speaker, boosting mood (+2 mood).</description>
     <hediffClass>HediffWithComps</hediffClass>
     <isBad>false</isBad>
     <comps>
@@ -69,7 +69,7 @@
   <HediffDef>
     <defName>SolarWeb-Stratum-PA_SleepAid_Hediff</defName>
     <label>sleep aid</label>
-    <description>Subtle white noise playing from a nearby speaker, improving sleep efficiency.</description>
+    <description>Subtle white noise playing from a nearby speaker, slowing tiredness (-5% rest fall rate).</description>
     <hediffClass>HediffWithComps</hediffClass>
     <isBad>false</isBad>
     <comps>

@@ -125,6 +125,7 @@ public class BroadcastSpeaker : Building
       string programName = transmitter.GetTranslatedProgramName(transmitter.currentProgram);
       string activeText = "SolarWeb_Stratum_ActiveProgram".Translate(programName);
       text += "\n" + activeText;
+      text += "\n" + "SolarWeb_Stratum_ProgramEffectLine".Translate(transmitter.GetTranslatedProgramEffect(transmitter.currentProgram));
 
       if (!string.IsNullOrEmpty(transmitter.currentBroadcastDescription))
       {
