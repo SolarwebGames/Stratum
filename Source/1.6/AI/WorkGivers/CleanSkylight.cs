@@ -19,27 +19,43 @@ public class CleanSkylight : WorkGiver_Scanner
     return Danger.Deadly;
   }
 
+  public override bool ShouldSkip(Pawn pawn, bool forced = false)
+  {
+    if (!Stratum.Settings.enableSkylightCoating) return true;
+    var map = pawn.Map;
+    if (map == null) return true;
+    if (!forced && (map.weatherManager.RainRate > 0.1f || map.weatherManager.SnowRate > 0.1f)) return true;
+
+    var dirt = map.GetComponent<SkylightCoating>();
+    return dirt == null || dirt.ActiveSkylightCellsSet.Count == 0;
+  }
+
   public override IEnumerable<IntVec3> PotentialWorkCellsGlobal(Pawn pawn)
   {
     var map = pawn.Map;
-    if (map == null) yield break;
-
-    if (map.weatherManager.RainRate > 0.1f || map.weatherManager.SnowRate > 0.1f) yield break;
+    if (map == null || !Stratum.Settings.enableSkylightCoating) return System.Array.Empty<IntVec3>();
+    if (map.weatherManager.RainRate > 0.1f || map.weatherManager.SnowRate > 0.1f) return System.Array.Empty<IntVec3>();
 
     var dirt = map.GetComponent<SkylightCoating>();
-    if (dirt == null) yield break;
+    var home = map.areaManager?.Home;
+    if (dirt == null || home == null) return System.Array.Empty<IntVec3>();
 
-    foreach (var cell in map.areaManager.Home.ActiveCells)
+    var skylights = dirt.ActiveSkylightCellsSet;
+    if (skylights.Count == 0) return System.Array.Empty<IntVec3>();
+
+    List<IntVec3>? results = null;
+    var indices = map.cellIndices;
+    foreach (int idx in skylights)
     {
-      var roof = map.roofGrid.RoofAt(cell);
-      if (roof != null && Stats.RoofStatCache.IsSkylight(roof))
+      if (!home[idx]) continue;
+      if (dirt.GetCoatingOpacity(idx) > SkylightCoating.CleanThreshold)
       {
-        if (dirt.GetCoatingOpacity(cell) > SkylightCoating.CleanThreshold)
-        {
-          yield return cell;
-        }
+        results ??= [];
+        results.Add(indices.IndexToCell(idx));
       }
     }
+
+    return results ?? (IEnumerable<IntVec3>)System.Array.Empty<IntVec3>();
   }
 
   public override bool HasJobOnCell(Pawn pawn, IntVec3 cell, bool forced = false)

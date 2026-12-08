@@ -22,6 +22,17 @@ public class SkylightCoating(Map map) : MapComponent(map)
   private Dictionary<int, float>? loadedSnowLevels;
   private bool hasScanned = false;
 
+  public IReadOnlyCollection<int> ActiveSkylightCells => ActiveSkylightCellsSet;
+
+  internal HashSet<int> ActiveSkylightCellsSet
+  {
+    get
+    {
+      if (!hasScanned) ExecuteScan();
+      return activeSkylightCells;
+    }
+  }
+
   public override void FinalizeInit()
   {
     base.FinalizeInit();
@@ -37,13 +48,15 @@ public class SkylightCoating(Map map) : MapComponent(map)
     for (int i = 0; i < map.cellIndices.NumGridCells; i++)
     {
       RoofDef roof = map.roofGrid.RoofAt(i);
-      if (roof != null && Stats.RoofStatCache.IsVisibleRoof(roof))
+      if (roof == null) continue;
+
+      if (Stats.RoofStatCache.IsVisibleRoof(roof))
       {
         activeVisibleRoofedCells.Add(i);
-        if (Stats.RoofStatCache.IsSkylight(roof))
-        {
-          activeSkylightCells.Add(i);
-        }
+      }
+      if (Stats.RoofStatCache.IsSkylight(roof))
+      {
+        activeSkylightCells.Add(i);
       }
     }
   }
@@ -147,6 +160,13 @@ public class SkylightCoating(Map map) : MapComponent(map)
     if (!Stratum.Settings.enableSkylightCoating) return 0f;
     if (!cell.InBounds(map)) return 0f;
     return CoatingTotal(map.cellIndices.CellToIndex(cell));
+  }
+
+  public float GetCoatingOpacity(int idx)
+  {
+    if (!Stratum.Settings.enableSkylightCoating) return 0f;
+    if ((uint)idx >= (uint)dirtLevels.Length) return 0f;
+    return CoatingTotal(idx);
   }
 
   public float GetLightBlockedFraction(IntVec3 cell)
