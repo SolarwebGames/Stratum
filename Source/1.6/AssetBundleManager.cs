@@ -11,7 +11,12 @@ public static class AssetBundleManager
 
   static AssetBundleManager()
   {
-    var mod = LoadedModManager.RunningModsListForReading.FirstOrDefault(m => m.PackageId.ToLower() == Stratum.Identifier.ToLower());
+    string idLower = Stratum.Identifier.ToLowerInvariant();
+    var mod = Stratum.ModContent
+      ?? LoadedModManager.RunningModsListForReading.FirstOrDefault(m =>
+           m.PackageIdPlayerFacing.Equals(Stratum.Identifier, System.StringComparison.OrdinalIgnoreCase) ||
+           m.PackageId.Equals(idLower, System.StringComparison.OrdinalIgnoreCase) ||
+           m.PackageId.StartsWith(idLower + "_", System.StringComparison.OrdinalIgnoreCase));
     if (mod == null)
     {
       StratumLog.Error("Could not find mod with PackageId 'solarweb.stratum'");

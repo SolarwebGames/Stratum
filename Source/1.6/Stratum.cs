@@ -10,9 +10,11 @@ public class Stratum : Mod
   public const string Identifier = "SolarWeb.Stratum";
 
   public static StratumSettings Settings { get; private set; } = default!;
+  public static ModContentPack? ModContent { get; private set; }
 
   public Stratum(ModContentPack content) : base(content)
   {
+    ModContent = content;
     Settings = GetSettings<StratumSettings>();
   }
 
