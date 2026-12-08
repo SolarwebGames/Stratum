@@ -77,13 +77,6 @@
   </Operation>
 
   <Operation Class="PatchOperationReplace">
-    <xpath>Defs/ThingDef[defName="SolarWeb-Stratum-LightningRod"]/designationCategory</xpath>
-    <value>
-      <designationCategory>Ferny_PowerGeneration</designationCategory>
-    </value>
-  </Operation>
-
-  <Operation Class="PatchOperationReplace">
     <xpath>Defs/ThingDef[defName="SolarWeb-Stratum-RooftopScannerBooster"]/designationCategory</xpath>
     <value>
       <designationCategory>Ferny_Auxiliaries</designationCategory>
@@ -94,13 +87,6 @@
     <xpath>Defs/ThingDef[defName="SolarWeb-Stratum-RotaryTurbineVent"]/designationCategory</xpath>
     <value>
       <designationCategory>Ferny_AirManagement</designationCategory>
-    </value>
-  </Operation>
-
-  <Operation Class="PatchOperationReplace">
-    <xpath>Defs/ThingDef[defName="SolarWeb-Stratum-RooftopSolarGenerator"]/designationCategory</xpath>
-    <value>
-      <designationCategory>Ferny_PowerGeneration</designationCategory>
     </value>
   </Operation>
 
