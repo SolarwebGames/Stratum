@@ -384,15 +384,9 @@
       </damageData>
       <drawSize>(0.5,0.5)</drawSize>
     </graphicData>
-    <altitudeLayer>BuildingOnTop</altitudeLayer>
     <passability>Standable</passability>
     <terrainAffordanceNeeded IsNull="True" />
     <pathCost>0</pathCost>
-    <statBases>
-      <MaxHitPoints>50</MaxHitPoints>
-      <WorkToBuild>3000</WorkToBuild>
-      <Mass>10</Mass>
-    </statBases>
     <size>(1,1)</size>
     <costList>
       <Steel>150</Steel>

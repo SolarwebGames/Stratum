@@ -10,7 +10,7 @@ public class OperateRetractableRoofConsole : WorkGiver_Scanner
 {
   public override ThingRequest PotentialWorkThingRequest => ThingRequest.ForDef(DefOf.ThingDefOf.RetractableRoofConsole);
 
-  public override PathEndMode PathEndMode => PathEndMode.InteractionCell;
+  public override PathEndMode PathEndMode => PathEndMode.Touch;
 
   public override bool HasJobOnThing(Pawn pawn, Thing t, bool forced = false)
   {
