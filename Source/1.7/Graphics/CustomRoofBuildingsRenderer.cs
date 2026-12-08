@@ -2,6 +2,7 @@ using RimWorld;
 using UnityEngine;
 using Verse;
 
+using SolarWeb.Stratum.DefModExtensions;
 using SolarWeb.Stratum.Utilities;
 
 namespace SolarWeb.Stratum.Graphics;
@@ -11,7 +12,7 @@ public class CustomRoofBuildingsRenderer : SectionLayer
 {
   public CustomRoofBuildingsRenderer(Section section) : base(section)
   {
-    relevantChangeTypes = (ulong)MapMeshFlagDefOf.Buildings | (ulong)MapMeshFlagDefOf.Roofs | (ulong)MapMeshFlagDefOf.FogOfWar;
+    relevantChangeTypes = (ulong)MapMeshFlagDefOf.Buildings | (ulong)MapMeshFlagDefOf.Things | (ulong)MapMeshFlagDefOf.Roofs | (ulong)MapMeshFlagDefOf.FogOfWar;
   }
 
   public override bool Visible => true;
@@ -44,7 +45,9 @@ public class CustomRoofBuildingsRenderer : SectionLayer
       for (int i = 0; i < things.Count; i++)
       {
         Thing thing = things[i];
-        if (RoofBuildings.IsRoofBuildingOrBlueprintOrFrame(thing) && RoofBuildings.ShouldRenderRoofBuilding(thing))
+        if (RoofBuildings.IsRoofBuildingOrBlueprintOrFrame(thing) &&
+            RoofBuildings.GetAttachmentType(thing) == RoofAttachmentType.Rooftop &&
+            RoofBuildings.ShouldRenderRoofBuilding(thing))
         {
           if (thing.Graphic != null && thing is not Frame && thing is not Blueprint)
           {

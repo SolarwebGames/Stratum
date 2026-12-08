@@ -232,13 +232,14 @@ public static class RoofBuildings
   public static void DirtyAllRoofBuildingCells(Map map)
   {
     if (map?.mapDrawer == null || map.listerThings?.AllThings == null) return;
+    ulong flags = (ulong)MapMeshFlagDefOf.Things | (ulong)MapMeshFlagDefOf.Buildings;
     foreach (var thing in map.listerThings.AllThings)
     {
       if (IsRoofBuildingOrBlueprintOrFrame(thing))
       {
         foreach (var cell in thing.OccupiedRect())
         {
-          map.mapDrawer.MapMeshDirty(cell, MapMeshFlagDefOf.Things);
+          map.mapDrawer.MapMeshDirty(cell, flags);
         }
       }
     }
