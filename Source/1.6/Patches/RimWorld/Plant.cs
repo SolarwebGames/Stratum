@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using HarmonyLib;
 using RimWorld;
 using Verse;
@@ -9,73 +10,83 @@ namespace SolarWeb.Stratum.Patches;
 [HarmonyPatch(typeof(Plant))]
 public static class Plant_Patch
 {
+  private static readonly ConditionalWeakTable<Map, GrowthBoosterTracker> trackerCache = new();
+
+  private static GrowthBoosterTracker? TrackerFor(Map map)
+  {
+    if (trackerCache.TryGetValue(map, out var tracker)) return tracker;
+
+    var resolved = map.GetComponent<GrowthBoosterTracker>();
+    if (resolved != null) trackerCache.Add(map, resolved);
+    return resolved;
+  }
+
+  private static GrowthBooster? FindBestBooster(Plant plant, out float bestFactor)
+  {
+    bestFactor = 1f;
+    var map = plant.Map;
+    if (map == null || !plant.Spawned) return null;
+
+    var tracker = TrackerFor(map);
+    if (tracker == null) return null;
+
+    var list = tracker.boostersList;
+    int count = list.Count;
+    if (count == 0) return null;
+
+    IntVec3 plantPos = plant.Position;
+    Room? plantRoom = null;
+    bool resolvedPlantRoom = false;
+    GrowthBooster? bestBooster = null;
+
+    for (int i = 0; i < count; i++)
+    {
+      var booster = list[i];
+      if (!booster.IsActive) continue;
+
+      var props = booster.Props;
+      if (props == null || props.growthRateFactor <= bestFactor) continue;
+
+      IntVec3 boosterPos = booster.parent.Position;
+      int dx = plantPos.x - boosterPos.x;
+      int dz = plantPos.z - boosterPos.z;
+      float radius = props.radius;
+      if (dx * dx + dz * dz > radius * radius) continue;
+
+      if (props.roomRestricted)
+      {
+        if (!resolvedPlantRoom)
+        {
+          plantRoom = plant.GetRoom();
+          resolvedPlantRoom = true;
+        }
+        if (plantRoom == null || booster.parent.GetRoom() != plantRoom) continue;
+      }
+
+      bestFactor = props.growthRateFactor;
+      bestBooster = booster;
+    }
+
+    return bestBooster;
+  }
+
   [HarmonyPatch(nameof(Plant.GrowthRate), MethodType.Getter)]
   [HarmonyPostfix]
   public static void GrowthRate_Postfix(Plant __instance, ref float __result)
   {
-    if (__instance.Map == null || !__instance.Spawned) return;
+    if (__result <= 0f) return;
 
-    var tracker = __instance.Map.GetComponent<GrowthBoosterTracker>();
-    if (tracker == null || tracker.boosters.Count == 0) return;
-
-    Room room = __instance.GetRoom();
-    if (room == null) return;
-
-    float bestFactor = 1f;
-
-    foreach (var booster in tracker.boosters)
+    if (FindBestBooster(__instance, out float bestFactor) != null)
     {
-      if (booster.IsActive && booster.Props != null)
-      {
-        if (!booster.Props.roomRestricted || booster.parent.GetRoom() == room)
-        {
-          if (__instance.Position.DistanceTo(booster.parent.Position) <= booster.Props.radius)
-          {
-            if (booster.Props.growthRateFactor > bestFactor)
-            {
-              bestFactor = booster.Props.growthRateFactor;
-            }
-          }
-        }
-      }
+      __result *= bestFactor;
     }
-
-    __result *= bestFactor;
   }
 
   [HarmonyPatch(nameof(Plant.GrowthRateCalcDesc), MethodType.Getter)]
   [HarmonyPostfix]
   public static void GrowthRateCalcDesc_Postfix(Plant __instance, ref string __result)
   {
-    if (__instance.Map == null || !__instance.Spawned) return;
-
-    var tracker = __instance.Map.GetComponent<GrowthBoosterTracker>();
-    if (tracker == null || tracker.boosters.Count == 0) return;
-
-    Room room = __instance.GetRoom();
-    if (room == null) return;
-
-    GrowthBooster? bestBooster = null;
-    float bestFactor = 1f;
-
-    foreach (var booster in tracker.boosters)
-    {
-      if (booster.IsActive && booster.Props != null)
-      {
-        if (!booster.Props.roomRestricted || booster.parent.GetRoom() == room)
-        {
-          if (__instance.Position.DistanceTo(booster.parent.Position) <= booster.Props.radius)
-          {
-            if (booster.Props.growthRateFactor > bestFactor)
-            {
-              bestFactor = booster.Props.growthRateFactor;
-              bestBooster = booster;
-            }
-          }
-        }
-      }
-    }
-
+    var bestBooster = FindBestBooster(__instance, out float bestFactor);
     if (bestBooster != null)
     {
       string label = bestBooster.parent.LabelCap;
