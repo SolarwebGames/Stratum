@@ -4,12 +4,15 @@ using Verse;
 using Verse.AI;
 
 using SolarWeb.Stratum.MapComponents;
+using SolarWeb.Stratum.Utilities;
 
 namespace SolarWeb.Stratum.AI.WorkGivers;
 
 public class CleanSkylight : WorkGiver_Scanner
 {
   public override PathEndMode PathEndMode => PathEndMode.Touch;
+
+  public override bool AllowUnreachable => true;
 
   public override Danger MaxPathDanger(Pawn pawn)
   {
@@ -82,16 +85,21 @@ public class CleanSkylight : WorkGiver_Scanner
       return false;
     }
 
-    if (!pawn.CanReach(cell, PathEndMode.Touch, Danger.Deadly, false, false, TraverseMode.ByPawn))
+    if (!RoofReachUtility.CanReachRoofCell(pawn, cell, Danger.Deadly, forced))
     {
+      JobFailReason.Is("NoPath".Translate());
       return false;
     }
 
     return true;
   }
 
-  public override Job JobOnCell(Pawn pawn, IntVec3 cell, bool forced = false)
+  public override Job? JobOnCell(Pawn pawn, IntVec3 cell, bool forced = false)
   {
-    return JobMaker.MakeJob(DefDatabase<JobDef>.GetNamed("SolarWeb-Stratum-CleanSkylight"), cell);
+    if (!RoofReachUtility.TryFindStandCell(pawn, cell, Danger.Deadly, forced, out IntVec3 standCell))
+    {
+      return null;
+    }
+    return JobMaker.MakeJob(DefDatabase<JobDef>.GetNamed("SolarWeb-Stratum-CleanSkylight"), cell, standCell);
   }
 }

@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 using RimWorld;
+using Verse.AI;
 
 using SolarWeb.Stratum.Utilities;
 
@@ -16,6 +17,19 @@ public static class JobDriver_RemoveRoof_Patch
 
   private static readonly ConditionalWeakTable<JobDriver_RemoveRoof, JobStartState> jobStartBuildings =
     new ConditionalWeakTable<JobDriver_RemoveRoof, JobStartState>();
+
+  [HarmonyPatch("PathEndMode", MethodType.Getter)]
+  [HarmonyPostfix]
+  public static void PathEndMode_Postfix(JobDriver_RemoveRoof __instance, ref PathEndMode __result)
+  {
+    if (__instance.job != null &&
+        __instance.job.targetB.IsValid &&
+        !__instance.job.targetB.HasThing &&
+        __instance.job.targetB.Cell != __instance.job.targetA.Cell)
+    {
+      __result = PathEndMode.OnCell;
+    }
+  }
 
   [HarmonyPatch("MakeNewToils")]
   [HarmonyPrefix]

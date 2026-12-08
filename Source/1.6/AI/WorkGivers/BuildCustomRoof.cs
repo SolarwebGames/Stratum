@@ -4,12 +4,15 @@ using Verse;
 using Verse.AI;
 
 using SolarWeb.Stratum.Things;
+using SolarWeb.Stratum.Utilities;
 
 namespace SolarWeb.Stratum.AI.WorkGivers;
 
 public class BuildCustomRoof : WorkGiver_Scanner
 {
   public override PathEndMode PathEndMode => PathEndMode.Touch;
+
+  public override bool AllowUnreachable => true;
 
   public override IEnumerable<Thing> PotentialWorkThingsGlobal(Pawn pawn)
   {
@@ -38,12 +41,18 @@ public class BuildCustomRoof : WorkGiver_Scanner
 
     if (!frame.IsCompleted()) return null;
 
+    if (!RoofReachUtility.TryFindStandCell(pawn, frame.Position, MaxPathDanger(pawn), forced, out IntVec3 standCell))
+    {
+      JobFailReason.Is("NoPath".Translate());
+      return null;
+    }
+
     Thing blocker = RoofUtility.FirstBlockingThing(frame.Position, pawn.Map);
     if (blocker != null)
     {
       return RoofUtility.HandleBlockingThingJob(blocker, pawn, forced);
     }
 
-    return JobMaker.MakeJob(DefOf.JobDefOf.BuildCustomRoof, t);
+    return JobMaker.MakeJob(DefOf.JobDefOf.BuildCustomRoof, t, standCell);
   }
 }

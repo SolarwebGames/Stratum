@@ -6,6 +6,7 @@ using Verse;
 using Verse.AI;
 
 using SolarWeb.Stratum.Things;
+using SolarWeb.Stratum.Utilities;
 
 namespace SolarWeb.Stratum.AI.WorkGivers;
 
@@ -15,6 +16,8 @@ public class DeliverRoofIngredients : WorkGiver_Scanner
   private const float NearbyNeederScanRadius = 8f;
 
   public override PathEndMode PathEndMode => PathEndMode.ClosestTouch;
+
+  public override bool AllowUnreachable => true;
 
   public override ThingRequest PotentialWorkThingRequest
     => ThingRequest.ForDef(DefOf.ThingDefOf.RoofFrame);
@@ -33,7 +36,12 @@ public class DeliverRoofIngredients : WorkGiver_Scanner
   {
     if (t is not RoofFrame frame) return null;
     if (frame.Faction != pawn.Faction) return null;
-    if (!pawn.CanReserveAndReach(frame, PathEndMode.ClosestTouch, Danger.Deadly, 1, -1, null, forced)) return null;
+    if (!pawn.CanReserve(frame, 1, -1, null, forced)) return null;
+    if (!RoofReachUtility.CanReachRoofCell(pawn, frame.Position, Danger.Deadly, forced))
+    {
+      JobFailReason.Is("NoPath".Translate());
+      return null;
+    }
     if (frame.HasAllMaterials()) return null;
 
     var map = pawn.Map;
@@ -90,7 +98,7 @@ public class DeliverRoofIngredients : WorkGiver_Scanner
         if (totalNeeded >= totalAvailable) break;
         if (!(other is RoofFrame otherFrame) || otherFrame == frame || otherFrame.IsForbidden(pawn)) continue;
 
-        if (!pawn.CanReserveAndReach(otherFrame, PathEndMode.ClosestTouch, Danger.Deadly, 1, -1, null, forced)) continue;
+        if (!pawn.CanReserve(otherFrame, 1, -1, null, forced) || !RoofReachUtility.CanReachRoofCell(pawn, otherFrame.Position, Danger.Deadly, forced)) continue;
 
         int otherNeeded = otherFrame.GetSpaceRemainingWithEnroute(cost.thingDef, pawn);
         if (otherNeeded <= 0) continue;

@@ -6,6 +6,7 @@ using Verse.AI;
 using SolarWeb.Stratum.DefModExtensions;
 using SolarWeb.Stratum.MapComponents;
 using SolarWeb.Stratum.Things;
+using SolarWeb.Stratum.Utilities;
 
 namespace SolarWeb.Stratum.AI.JobDrivers;
 
@@ -21,7 +22,7 @@ public class BuildCustomRoof : JobDriver
 
   protected override IEnumerable<Toil> MakeNewToils()
   {
-    this.FailOn(() => !pawn.CanReach(TargetA, PathEndMode.Touch, Danger.Deadly));
+    this.FailOn(() => !RoofReachUtility.CanReachRoofCell(pawn, Cell, Danger.Deadly, job.playerForced));
     this.FailOn(() =>
     {
       var frame = Cell.GetFirstThing<RoofFrame>(pawn.Map);
@@ -30,7 +31,9 @@ public class BuildCustomRoof : JobDriver
     this.FailOn(() => !RoofCollapseUtility.WithinRangeOfRoofHolder(Cell, pawn.Map));
     this.FailOn(() => !RoofCollapseUtility.ConnectedToRoofHolder(Cell, pawn.Map, assumeRoofAtRoot: true));
 
-    yield return Toils_Goto.GotoThing(TargetIndex.A, PathEndMode.Touch);
+    yield return TargetB.IsValid
+      ? Toils_Goto.GotoCell(TargetIndex.B, PathEndMode.OnCell)
+      : RoofReachUtility.MakeGotoRoofCellToil(() => Cell, Danger.Deadly);
 
     var build = ToilMaker.MakeToil("MakeNewToils");
     build.initAction = () =>
@@ -77,6 +80,7 @@ public class BuildCustomRoof : JobDriver
     build.activeSkill = () => SkillDefOf.Construction;
     build.handlingFacing = true;
 
+    build.FailOn(() => !pawn.Position.AdjacentTo8WayOrInside(Cell));
     build.WithProgressBar(TargetIndex.A, () =>
     {
       if (cachedTracker != null && cachedTracker.TryGetRecord(Cell, out var rec))

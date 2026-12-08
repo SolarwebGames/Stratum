@@ -3,11 +3,15 @@ using RimWorld;
 using Verse;
 using Verse.AI;
 
+using SolarWeb.Stratum.Utilities;
+
 namespace SolarWeb.Stratum.AI.WorkGivers;
 
 public class SmoothRoof : WorkGiver_Scanner
 {
   public override PathEndMode PathEndMode => PathEndMode.Touch;
+
+  public override bool AllowUnreachable => true;
 
   public override IEnumerable<IntVec3> PotentialWorkCellsGlobal(Pawn pawn)
   {
@@ -34,11 +38,21 @@ public class SmoothRoof : WorkGiver_Scanner
       return false;
     }
 
+    if (!RoofReachUtility.CanReachRoofCell(pawn, c, MaxPathDanger(pawn), forced))
+    {
+      JobFailReason.Is("NoPath".Translate());
+      return false;
+    }
+
     return true;
   }
 
   public override Job? JobOnCell(Pawn pawn, IntVec3 c, bool forced = false)
   {
-    return JobMaker.MakeJob(DefOf.JobDefOf.SmoothRoof, c);
+    if (!RoofReachUtility.TryFindStandCell(pawn, c, MaxPathDanger(pawn), forced, out IntVec3 standCell))
+    {
+      return null;
+    }
+    return JobMaker.MakeJob(DefOf.JobDefOf.SmoothRoof, c, standCell);
   }
 }

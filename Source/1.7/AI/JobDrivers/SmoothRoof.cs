@@ -3,6 +3,8 @@ using RimWorld;
 using Verse;
 using Verse.AI;
 
+using SolarWeb.Stratum.Utilities;
+
 namespace SolarWeb.Stratum.AI.JobDrivers;
 
 public class SmoothRoof : JobDriver
@@ -20,7 +22,9 @@ public class SmoothRoof : JobDriver
   protected override IEnumerable<Toil> MakeNewToils()
   {
     this.FailOn(() => (!job.ignoreDesignations && Map.designationManager.DesignationAt(TargetLocA, DesDef) == null));
-    yield return Toils_Goto.GotoCell(TargetIndex.A, PathEndMode.Touch);
+    yield return TargetB.IsValid
+      ? Toils_Goto.GotoCell(TargetIndex.B, PathEndMode.OnCell)
+      : RoofReachUtility.MakeGotoRoofCellToil(() => TargetLocA, Danger.Deadly);
 
     Toil doWork = ToilMaker.MakeToil("MakeNewToils");
     doWork.initAction = delegate
@@ -43,7 +47,7 @@ public class SmoothRoof : JobDriver
         ReadyForNextToil();
       }
     };
-    doWork.FailOnCannotTouch(TargetIndex.A, PathEndMode.Touch);
+    doWork.FailOn(() => !pawn.Position.AdjacentTo8WayOrInside(TargetLocA));
     doWork.WithProgressBar(TargetIndex.A, () => 1f - workLeft / (float)BaseWorkAmount);
     doWork.defaultCompleteMode = ToilCompleteMode.Never;
     doWork.activeSkill = () => SkillDefOf.Construction;
