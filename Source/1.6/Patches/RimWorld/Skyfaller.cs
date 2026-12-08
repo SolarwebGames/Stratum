@@ -26,14 +26,22 @@ public static class Skyfaller_Patch
   /// returns, so entries are always consumed and the set cannot grow without bound.
   /// </remarks>
   private static readonly HashSet<int> alreadyDeflected = [];
+  private static readonly HashSet<int> decoySkyfallers = [];
+
+  public static void RegisterDecoy(int thingIDNumber)
+  {
+    decoySkyfallers.Add(thingIDNumber);
+  }
 
   [HarmonyPatch(typeof(Skyfaller), "HitRoof")]
   [HarmonyPrefix]
   public static bool HitRoof_Prefix(Skyfaller __instance)
   {
     bool wasDeflectedBefore = alreadyDeflected.Remove(__instance.thingIDNumber);
+    bool isDecoy = decoySkyfallers.Remove(__instance.thingIDNumber);
 
     if (!Stratum.Settings.enableDropPodInterception) return true;
+    if (__instance.def?.skyfaller == null || !__instance.def.skyfaller.hitRoof) return true;
     var map = __instance.Map;
     if (map == null) return true;
 
@@ -41,17 +49,30 @@ public static class Skyfaller_Patch
     if (integrityGrid == null) return true;
 
     var pos = __instance.Position;
-    var skyfallerHealth = __instance.def.BaseMaxHitPoints;
+    var skyfallerHealth = RoofInterceptionUtility.GetSkyfallerHitPoints(__instance.def);
 
     int effectiveHp = 0;
     bool intercepted = Hooks.MapHookRegistry.InterceptDropPodByRoof(map, pos, skyfallerHealth, ref effectiveHp);
 
     if (intercepted && effectiveHp > 0)
     {
-      return BounceOff(__instance, map, pos, skyfallerHealth, wasDeflectedBefore);
+      return BounceOff(__instance, map, pos, skyfallerHealth, wasDeflectedBefore, isDecoy);
     }
 
+    // Match vanilla Skyfaller.HitRoof(): if none of the skyfaller's own footprint is roofed, it
+    // never hits a roof and must not expand outward to damage neighboring roof edges.
     CellRect cr = __instance.OccupiedRect();
+    bool footprintRoofed = false;
+    foreach (IntVec3 c in cr.Cells)
+    {
+      if (c.InBounds(map) && c.Roofed(map))
+      {
+        footprintRoofed = true;
+        break;
+      }
+    }
+    if (!footprintRoofed) return true;
+
     CellRect cellRect = cr.ExpandedBy((!__instance.def.skyfaller.minimalRoofDestruction) ? 1 : 0).ClipInsideMap(map);
 
     bool anyBuildableRoof = false;
@@ -68,7 +89,7 @@ public static class Skyfaller_Patch
 
     if (anyBuildableRoof && integrityGrid.GetHitPoints(pos) > 0)
     {
-      return BounceOff(__instance, map, pos, skyfallerHealth, wasDeflectedBefore);
+      return BounceOff(__instance, map, pos, skyfallerHealth, wasDeflectedBefore, isDecoy);
     }
 
     return true;
@@ -87,20 +108,24 @@ public static class Skyfaller_Patch
   /// innerContainer.ClearAndDestroyContents() -- so an intercepted pod deleted its colonists and
   /// their gear with no corpse, no letter and no log entry. Nothing a roof does may destroy cargo.
   /// </remarks>
-  private static bool BounceOff(Skyfaller skyfaller, Map map, IntVec3 pos, int skyfallerHealth, bool wasDeflectedBefore)
+  private static bool BounceOff(Skyfaller skyfaller, Map map, IntVec3 pos, int skyfallerHealth, bool wasDeflectedBefore, bool isDecoy)
   {
-    // An empty decoy is the one skyfaller that should simply vanish here -- it exists only so the
-    // player sees the impact that its real, already-relocated pod avoided.
-    bool carriesNothing = skyfaller is IActiveTransporter transporter
-      ? (transporter.Contents?.innerContainer?.Count ?? 0) == 0
-      : !skyfaller.innerContainer.Any;
+    // Only a Stratum-spawned decoy may be destroyed without relocating. A non-decoy skyfaller
+    // whose innerContainer appears empty could be a modded skyfaller storing pawns or cargo in
+    // custom fields, so let it punch through rather than risk deleting its contents.
+    bool hasTransferableContents = skyfaller.innerContainer != null && skyfaller.innerContainer.Any;
+    if (!isDecoy && !hasTransferableContents)
+    {
+      StratumLog.Warning($"Cannot safely relocate {skyfaller.def.defName} at {pos} on {map} (no transferable innerContainer contents); letting it punch through the roof rather than risking hidden cargo loss.");
+      return true;
+    }
 
     IntVec3 safeCell = IntVec3.Invalid;
-    bool canRelocate = !carriesNothing
+    bool canRelocate = !isDecoy
       && !wasDeflectedBefore
       && RoofInterceptionUtility.TryFindSafeCell(map, pos, skyfallerHealth, out safeCell);
 
-    if (!carriesNothing && !canRelocate)
+    if (!isDecoy && !canRelocate)
     {
       // Nowhere left to put it. Better to breach the roof than to delete the cargo.
       StratumLog.Warning($"Cannot relocate {skyfaller.def.defName} carrying cargo at {pos} on {map} "
@@ -116,13 +141,17 @@ public static class Skyfaller_Patch
     FleckMaker.ThrowLightningGlow(pos.ToVector3Shifted(), map, 2f);
     GenClamor.DoClamor(skyfaller, 15f, ClamorDefOf.Impact);
 
-    if (canRelocate)
+    if (canRelocate && skyfaller.innerContainer != null)
     {
       // Relaunch the same skyfaller type at the safe cell and hand the cargo over before
       // destroying the original, so ClearAndDestroyContents finds nothing left to destroy.
       Skyfaller relocated = SkyfallerMaker.MakeSkyfaller(skyfaller.def);
       skyfaller.innerContainer.TryTransferAllToContainer(relocated.innerContainer, canMergeWithExistingStacks: false);
-      GenSpawn.Spawn(relocated, safeCell, map);
+      if (skyfaller.questTags != null)
+      {
+        relocated.questTags = [.. skyfaller.questTags];
+      }
+      GenSpawn.Spawn(relocated, safeCell, map, skyfaller.Rotation);
       alreadyDeflected.Add(relocated.thingIDNumber);
     }
 

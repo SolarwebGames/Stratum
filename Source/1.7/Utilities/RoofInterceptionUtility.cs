@@ -12,6 +12,33 @@ public static class RoofInterceptionUtility
   private const int NearbySearchRadius = 15;
   private const int WidenedSearchRadius = 40;
   private const int MapWideAttempts = 1000;
+  private const int DefaultSkyfallerHitPoints = 300;
+
+  /// <summary>
+  /// Returns the effective impact hit points for a skyfaller def, falling back to the standard
+  /// drop-pod value if a modded skyfaller does not inherit from <c>SkyfallerBase</c>.
+  /// </summary>
+  public static int GetSkyfallerHitPoints(ThingDef? def)
+  {
+    if (def == null) return DefaultSkyfallerHitPoints;
+
+    // BaseMaxHitPoints is never 0: MaxHitPoints floors at 1 and defaults to 100. A def that never
+    // declared it (an unpatched modded skyfaller) would silently get that default, so look for an
+    // explicit stat base instead.
+    var statBases = def.statBases;
+    if (statBases != null)
+    {
+      for (int i = 0; i < statBases.Count; i++)
+      {
+        if (statBases[i].stat == StatDefOf.MaxHitPoints)
+        {
+          int hp = def.BaseMaxHitPoints;
+          return hp > 0 ? hp : DefaultSkyfallerHitPoints;
+        }
+      }
+    }
+    return DefaultSkyfallerHitPoints;
+  }
 
   public static bool WouldRoofStopSkyfaller(Map map, IntVec3 cell, int skyfallerHealth, ref RoofIntegrityGrid? grid)
   {

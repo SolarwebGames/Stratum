@@ -28,9 +28,8 @@ public static class DropPodUtility_Patch
 
     var fallerDef = info?.sentTransporterDef?.dropPodFaller ?? faction?.def.dropPodIncoming ?? ThingDefOf.DropPodIncoming;
 
-    // Read the same hit points the impact path reads. A local floor here would silently disagree
-    // with Skyfallers_MaxHitPoints.xml the moment either number moved.
-    int podHitPoints = fallerDef.BaseMaxHitPoints;
+    // Read the same hit points the impact path reads (with fallback for unpatched modded skyfallers).
+    int podHitPoints = RoofInterceptionUtility.GetSkyfallerHitPoints(fallerDef);
 
     RoofIntegrityGrid? grid = null;
     if (!RoofInterceptionUtility.WouldRoofStopSkyfaller(map, c, podHitPoints, ref grid)) return;
@@ -43,6 +42,10 @@ public static class DropPodUtility_Patch
     var podDef = info?.sentTransporterDef?.dropPodActive ?? faction?.def.dropPodActive ?? ThingDefOf.ActiveDropPod;
     ActiveTransporter dummyTransporter = (ActiveTransporter)ThingMaker.MakeThing(podDef);
     dummyTransporter.Contents = new ActiveTransporterInfo();
-    SkyfallerMaker.SpawnSkyfaller(fallerDef, dummyTransporter, originalCell, map);
+    var decoy = SkyfallerMaker.SpawnSkyfaller(fallerDef, dummyTransporter, originalCell, map);
+    if (decoy != null)
+    {
+      Skyfaller_Patch.RegisterDecoy(decoy.thingIDNumber);
+    }
   }
 }
