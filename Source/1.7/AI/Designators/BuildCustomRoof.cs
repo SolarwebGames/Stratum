@@ -128,7 +128,7 @@ public class BuildCustomRoof : Designator_Build
           foreach (var rp in bDef.researchPrerequisites)
             if (!rp.IsFinished) return false;
 
-        if (bDef is ThingDef { MadeFromStuff: true } thingDef)
+        if (!Stratum.Settings.showRoofsWithoutMaterials && bDef is ThingDef { MadeFromStuff: true } thingDef)
         {
           bool anyStuff = false;
           foreach (var stuff in GenStuff.AllowedStuffsFor(thingDef))
@@ -147,6 +147,42 @@ public class BuildCustomRoof : Designator_Build
   }
 
   public override IEnumerable<FloatMenuOption> RightClickFloatMenuOptions => [];
+
+  public override void ProcessInput(Event ev)
+  {
+    if (!Stratum.Settings.showRoofsWithoutMaterials || DebugSettings.godMode || PlacingDef is not ThingDef { MadeFromStuff: true } thingDef)
+    {
+      base.ProcessInput(ev);
+      return;
+    }
+
+    if (!CheckCanInteract()) return;
+
+    var options = new List<FloatMenuOption>();
+    foreach (ThingDef stuff in GenStuff.AllowedStuffsFor(thingDef).OrderBy(s => s.label))
+    {
+      ThingDef localStuff = stuff;
+      options.Add(new FloatMenuOption(localStuff.LabelCap, () =>
+      {
+        SetStuffDef(localStuff);
+        UpdateIcon();
+        Find.DesignatorManager.Select(this);
+      }, localStuff));
+    }
+
+    if (options.Count == 0)
+    {
+      base.ProcessInput(ev);
+    }
+    else if (options.Count == 1)
+    {
+      options[0].action();
+    }
+    else
+    {
+      Find.WindowStack.Add(new FloatMenu(options));
+    }
+  }
 
   public override void DoExtraGuiControls(float leftX, float bottomY)
   {

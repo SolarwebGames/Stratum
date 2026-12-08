@@ -29,6 +29,10 @@
   <Stratum_ModSettings_RoofLightningExplosionsEnabled_Desc>Lightning strikes hitting a roof will cause a rooftop explosion and fire.</Stratum_ModSettings_RoofLightningExplosionsEnabled_Desc>
   <Stratum_ModSettings_RoofLightningExplosionsDisabled_Desc>Lightning strikes hitting a roof will not cause rooftop explosions or fires.</Stratum_ModSettings_RoofLightningExplosionsDisabled_Desc>
 
+  <Stratum_ModSettings_ShowRoofsWithoutMaterials>Show roofs without available materials</Stratum_ModSettings_ShowRoofsWithoutMaterials>
+  <Stratum_ModSettings_ShowRoofsWithoutMaterialsEnabled_Desc>Roofs made from stuffable materials remain visible in the Architect menu and list all allowed materials even when none are in map stockpiles. Useful for storage mods that keep materials off-map.</Stratum_ModSettings_ShowRoofsWithoutMaterialsEnabled_Desc>
+  <Stratum_ModSettings_ShowRoofsWithoutMaterialsDisabled_Desc>Stuffable roofs are hidden from the Architect menu when none of their allowed materials are available on the map.</Stratum_ModSettings_ShowRoofsWithoutMaterialsDisabled_Desc>
+
   <Stratum_ModSettings_EnableSkylightLighting>Enable skylight lighting</Stratum_ModSettings_EnableSkylightLighting>
   <Stratum_ModSettings_SkylightLightingEnabled_Desc>Natural light passes through skylights visually with light pools and floor illumination.</Stratum_ModSettings_SkylightLightingEnabled_Desc>
   <Stratum_ModSettings_SkylightLightingDisabled_Desc>Skylight lighting and glow pools are disabled.</Stratum_ModSettings_SkylightLightingDisabled_Desc>
