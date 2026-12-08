@@ -73,9 +73,16 @@ public class BroadcastTransmitter : Building
     Scribe_Values.Look(ref ticksUntilNextDescription, "ticksUntilNextDescription", 0);
   }
 
+  public override void DeSpawn(DestroyMode mode = DestroyMode.Vanish)
+  {
+    base.DeSpawn(mode);
+    powerComp = null;
+  }
+
   public override void TickRare()
   {
     base.TickRare();
+    if (!Spawned || Map == null) return;
     if (powerComp == null || !powerComp.PowerOn) return;
 
     if (powerComp.PowerNet != null)
@@ -113,7 +120,7 @@ public class BroadcastTransmitter : Building
       icon = ContentFinder<Texture2D>.Get("UI/Icons/Options/OptionsAudio", false);
     }
 
-    if (powerComp != null && powerComp.PowerOn)
+    if (Spawned && Map != null && powerComp != null && powerComp.PowerOn)
     {
       yield return new Command_Action
       {
@@ -199,7 +206,7 @@ public class BroadcastTransmitter : Building
   public override string GetInspectString()
   {
     string baseText = base.GetInspectString();
-    if (powerComp != null && !powerComp.PowerOn) return baseText;
+    if (!Spawned || Map == null || powerComp == null || !powerComp.PowerOn) return baseText;
 
     string programName = GetTranslatedProgramName(currentProgram);
     string activeText = "SolarWeb_Stratum_ActiveProgram".Translate(programName);
@@ -241,7 +248,7 @@ public class BroadcastTransmitter : Building
   public override void DrawExtraSelectionOverlays()
   {
     base.DrawExtraSelectionOverlays();
-    if (powerComp == null || powerComp.PowerNet == null) return;
+    if (!Spawned || Map == null || powerComp == null || powerComp.PowerNet == null) return;
 
     PowerNet net = powerComp.PowerNet;
     for (int i = 0; i < net.connectors.Count; i++)

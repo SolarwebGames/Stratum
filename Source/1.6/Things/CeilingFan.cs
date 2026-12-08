@@ -15,10 +15,17 @@ public class CeilingFan : Building
     powerComp = GetComp<CompPowerTrader>();
   }
 
+  public override void DeSpawn(DestroyMode mode = DestroyMode.Vanish)
+  {
+    base.DeSpawn(mode);
+    powerComp = null;
+  }
+
   public override void TickRare()
   {
     base.TickRare();
-    if (powerComp != null && !powerComp.PowerOn) return;
+    if (!Spawned || Map == null) return;
+    if (powerComp == null || !powerComp.PowerOn) return;
 
     Room room = Position.GetRoom(Map);
     if (room == null) return;
@@ -64,6 +71,7 @@ public class CeilingFan : Building
   public override void DrawExtraSelectionOverlays()
   {
     base.DrawExtraSelectionOverlays();
+    if (!Spawned || Map == null) return;
     GenDraw.DrawRadiusRing(Position, MaxEffectRadius);
   }
 }

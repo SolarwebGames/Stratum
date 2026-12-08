@@ -22,6 +22,8 @@ public class Thermostat : Building
       yield return gizmo;
     }
 
+    if (!Spawned || Map == null) yield break;
+
     yield return new Command_Action
     {
       action = delegate
@@ -55,7 +57,12 @@ public class Thermostat : Building
       sb.AppendLine(baseString);
     }
 
-    var radiatorManager = Map?.GetComponent<MapComponents.ActiveRadiatorManager>();
+    if (!Spawned || Map == null)
+    {
+      return sb.ToString().TrimEndNewlines();
+    }
+
+    var radiatorManager = Map.GetComponent<MapComponents.ActiveRadiatorManager>();
     var room = this.GetRoom();
 
     if (radiatorManager != null && room != null && !room.UsesOutdoorTemperature)

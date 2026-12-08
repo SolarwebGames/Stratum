@@ -51,6 +51,7 @@ public class GrowthBooster : ThingComp
   public override void PostDrawExtraSelectionOverlays()
   {
     base.PostDrawExtraSelectionOverlays();
+    if (parent == null || !parent.Spawned || parent.Map == null) return;
     if (Props != null && Props.radius > 0f)
     {
       GenDraw.DrawRadiusRing(parent.Position, Props.radius, RingColor);

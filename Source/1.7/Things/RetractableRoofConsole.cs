@@ -75,6 +75,13 @@ public class RetractableRoofConsole : Building
   public override void DeSpawn(DestroyMode mode = DestroyMode.Vanish)
   {
     base.DeSpawn(mode);
+    isTransitioning = false;
+    jobPending = false;
+    canopyMapped = false;
+    canopyCells.Clear();
+    transitionRings.Clear();
+    blockedCells.Clear();
+    powerComp = null;
     cachedTracker = null;
     cachedIntegrityGrid = null;
     cachedAnimator = null;
@@ -160,6 +167,8 @@ public class RetractableRoofConsole : Building
   public override IEnumerable<Gizmo> GetGizmos()
   {
     foreach (var g in base.GetGizmos()) yield return g;
+
+    if (!Spawned || Map == null) yield break;
 
     EnsureCanopyMapped();
 
@@ -384,6 +393,7 @@ public class RetractableRoofConsole : Building
   public override void DrawExtraSelectionOverlays()
   {
     base.DrawExtraSelectionOverlays();
+    if (!Spawned || Map == null) return;
 
     if (canopyCells.Count > 0)
     {

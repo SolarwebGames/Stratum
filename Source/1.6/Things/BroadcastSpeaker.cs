@@ -27,9 +27,17 @@ public class BroadcastSpeaker : Building
     powerComp = GetComp<CompPowerTrader>();
   }
 
+  public override void DeSpawn(DestroyMode mode = DestroyMode.Vanish)
+  {
+    base.DeSpawn(mode);
+    connectedTransmitter = null;
+    powerComp = null;
+  }
+
   public override void TickRare()
   {
     base.TickRare();
+    if (!Spawned || Map == null) return;
     if (powerComp == null || !powerComp.PowerOn) return;
 
     PowerNet net = powerComp.PowerNet;
@@ -108,7 +116,7 @@ public class BroadcastSpeaker : Building
   public override string GetInspectString()
   {
     string baseText = base.GetInspectString();
-    if (powerComp == null || !powerComp.PowerOn) return baseText;
+    if (!Spawned || Map == null || powerComp == null || !powerComp.PowerOn) return baseText;
 
     PowerNet net = powerComp.PowerNet;
     BroadcastTransmitter? transmitter = net != null ? FindTransmitterOnNet(net) : null;
@@ -139,6 +147,7 @@ public class BroadcastSpeaker : Building
   public override void DrawExtraSelectionOverlays()
   {
     base.DrawExtraSelectionOverlays();
+    if (!Spawned || Map == null) return;
     GenDraw.DrawRadiusRing(Position, MaxEffectRadius);
   }
 }
