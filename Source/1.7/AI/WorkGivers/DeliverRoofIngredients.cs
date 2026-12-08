@@ -1,5 +1,5 @@
+using System;
 using System.Collections.Generic;
-using System.Linq;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -14,6 +14,13 @@ public class DeliverRoofIngredients : WorkGiver_Scanner
 {
   private const float NearbyStackScanRadius = 5f;
   private const float NearbyNeederScanRadius = 8f;
+
+  // Main-thread scratch buffers and cached stack validator to avoid per-cycle GC allocations.
+  private static readonly List<Thing> tmpStacks = [];
+  private static readonly List<RoofFrame> tmpNearbyNeeders = [];
+  private static Pawn? activeSearchPawn;
+  private static readonly Predicate<Thing> StackValidator =
+    r => activeSearchPawn != null && !r.IsForbidden(activeSearchPawn) && activeSearchPawn.CanReserve(r);
 
   public override PathEndMode PathEndMode => PathEndMode.ClosestTouch;
 
@@ -45,9 +52,11 @@ public class DeliverRoofIngredients : WorkGiver_Scanner
     if (frame.HasAllMaterials()) return null;
 
     var map = pawn.Map;
+    var costs = frame.TotalMaterialCost();
 
-    foreach (var cost in frame.TotalMaterialCost())
+    for (int c = 0; c < costs.Count; c++)
     {
+      var cost = costs[c];
       int needed = frame.GetSpaceRemainingWithEnroute(cost.thingDef, pawn);
       if (needed <= 0) continue;
 
@@ -57,13 +66,22 @@ public class DeliverRoofIngredients : WorkGiver_Scanner
         continue;
       }
 
-      Thing firstStack = GenClosest.ClosestThingReachable(
-        pawn.Position, map,
-        ThingRequest.ForDef(cost.thingDef),
-        PathEndMode.ClosestTouch,
-        TraverseParms.For(pawn),
-        9999f,
-        r => !r.IsForbidden(pawn) && pawn.CanReserve(r));
+      Thing firstStack;
+      activeSearchPawn = pawn;
+      try
+      {
+        firstStack = GenClosest.ClosestThingReachable(
+          pawn.Position, map,
+          ThingRequest.ForDef(cost.thingDef),
+          PathEndMode.ClosestTouch,
+          TraverseParms.For(pawn),
+          9999f,
+          StackValidator);
+      }
+      finally
+      {
+        activeSearchPawn = null;
+      }
 
       if (firstStack == null)
       {
@@ -71,71 +89,105 @@ public class DeliverRoofIngredients : WorkGiver_Scanner
         continue;
       }
 
-      int carryCapacity = pawn.carryTracker.MaxStackSpaceEver(cost.thingDef);
-      var stacks = new List<Thing> { firstStack };
-      int totalAvailable = Mathf.Min(firstStack.stackCount, carryCapacity);
-
-      if (totalAvailable < carryCapacity)
+      tmpStacks.Clear();
+      tmpNearbyNeeders.Clear();
+      try
       {
-        foreach (var nearby in GenRadial.RadialDistinctThingsAround(
-          firstStack.PositionHeld, firstStack.MapHeld, NearbyStackScanRadius, useCenter: false))
+        int carryCapacity = pawn.carryTracker.MaxStackSpaceEver(cost.thingDef);
+        tmpStacks.Add(firstStack);
+        int totalAvailable = Mathf.Min(firstStack.stackCount, carryCapacity);
+
+        if (totalAvailable < carryCapacity)
         {
-          if (totalAvailable >= carryCapacity) break;
-          if (nearby.def == cost.thingDef && GenAI.CanUseItemForWork(pawn, nearby))
+          foreach (var nearby in GenRadial.RadialDistinctThingsAround(
+            firstStack.PositionHeld, firstStack.MapHeld, NearbyStackScanRadius, useCenter: false))
           {
-            stacks.Add(nearby);
-            totalAvailable += nearby.stackCount;
-            totalAvailable = Mathf.Min(totalAvailable, carryCapacity);
+            if (totalAvailable >= carryCapacity) break;
+            if (nearby.def == cost.thingDef && GenAI.CanUseItemForWork(pawn, nearby))
+            {
+              tmpStacks.Add(nearby);
+              totalAvailable += nearby.stackCount;
+              totalAvailable = Mathf.Min(totalAvailable, carryCapacity);
+            }
           }
         }
-      }
 
-      int totalNeeded = needed;
-      var nearbyNeeders = new List<RoofFrame>();
-      foreach (var other in GenRadial.RadialDistinctThingsAround(
-        frame.Position, map, NearbyNeederScanRadius, useCenter: false))
+        int totalNeeded = needed;
+        if (totalNeeded < totalAvailable)
+        {
+          foreach (var other in GenRadial.RadialDistinctThingsAround(
+            frame.Position, map, NearbyNeederScanRadius, useCenter: false))
+          {
+            if (totalNeeded >= totalAvailable) break;
+            if (other is not RoofFrame otherFrame || otherFrame == frame ||
+                otherFrame.Faction != pawn.Faction || otherFrame.IsForbidden(pawn)) continue;
+
+            if (!pawn.CanReserve(otherFrame, 1, -1, null, forced) ||
+                !RoofReachUtility.CanReachRoofCell(pawn, otherFrame.Position, Danger.Deadly, forced)) continue;
+
+            int otherNeeded = otherFrame.GetSpaceRemainingWithEnroute(cost.thingDef, pawn);
+            if (otherNeeded <= 0) continue;
+            tmpNearbyNeeders.Add(otherFrame);
+            totalNeeded += otherNeeded;
+          }
+        }
+
+        int maxPickUp = Mathf.Min(totalAvailable, totalNeeded);
+        int toPickUp = 0;
+        int keepCount = 0;
+        for (int i = 0; i < tmpStacks.Count; i++)
+        {
+          toPickUp += tmpStacks[i].stackCount;
+          if (toPickUp > maxPickUp) toPickUp = maxPickUp;
+          keepCount = i + 1;
+          if (toPickUp >= maxPickUp) break;
+        }
+
+        RoofFrame primaryNeeder = frame;
+        int primaryIndex = -1;
+        int bestDist = IntVec3Utility.ManhattanDistanceFlat(firstStack.Position, frame.Position);
+        for (int i = 0; i < tmpNearbyNeeders.Count; i++)
+        {
+          RoofFrame candidate = tmpNearbyNeeders[i];
+          int dist = IntVec3Utility.ManhattanDistanceFlat(firstStack.Position, candidate.Position);
+          if (dist < bestDist)
+          {
+            bestDist = dist;
+            primaryNeeder = candidate;
+            primaryIndex = i;
+          }
+        }
+
+        var job = JobMaker.MakeJob(DefOf.JobDefOf.DeliverRoofIngredients, firstStack, primaryNeeder);
+        job.count = toPickUp;
+
+        if (keepCount > 1)
+        {
+          var queueA = new List<LocalTargetInfo>(keepCount - 1);
+          for (int i = 1; i < keepCount; i++)
+          {
+            queueA.Add(tmpStacks[i]);
+          }
+          job.targetQueueA = queueA;
+        }
+
+        if (tmpNearbyNeeders.Count > 0)
+        {
+          var queueB = new List<LocalTargetInfo>(tmpNearbyNeeders.Count);
+          for (int i = 0; i < tmpNearbyNeeders.Count; i++)
+          {
+            queueB.Add(i == primaryIndex ? frame : tmpNearbyNeeders[i]);
+          }
+          job.targetQueueB = queueB;
+        }
+
+        return job;
+      }
+      finally
       {
-        if (totalNeeded >= totalAvailable) break;
-        if (!(other is RoofFrame otherFrame) || otherFrame == frame || otherFrame.IsForbidden(pawn)) continue;
-
-        if (!pawn.CanReserve(otherFrame, 1, -1, null, forced) || !RoofReachUtility.CanReachRoofCell(pawn, otherFrame.Position, Danger.Deadly, forced)) continue;
-
-        int otherNeeded = otherFrame.GetSpaceRemainingWithEnroute(cost.thingDef, pawn);
-        if (otherNeeded <= 0) continue;
-        nearbyNeeders.Add(otherFrame);
-        totalNeeded += otherNeeded;
+        tmpStacks.Clear();
+        tmpNearbyNeeders.Clear();
       }
-
-      int toPickUp = 0;
-      int keepCount = 0;
-      for (int i = 0; i < stacks.Count; i++)
-      {
-        toPickUp += stacks[i].stackCount;
-        toPickUp = Mathf.Min(toPickUp, Mathf.Min(totalAvailable, totalNeeded));
-        keepCount = i + 1;
-        if (toPickUp >= totalNeeded || toPickUp >= totalAvailable) break;
-      }
-      stacks.RemoveRange(keepCount, stacks.Count - keepCount);
-
-      var allNeeders = new List<RoofFrame>(nearbyNeeders) { frame };
-      RoofFrame primaryNeeder = allNeeders.MinBy(
-        f => IntVec3Utility.ManhattanDistanceFlat(firstStack.Position, f.Position));
-      allNeeders.Remove(primaryNeeder);
-
-      var job = JobMaker.MakeJob(DefOf.JobDefOf.DeliverRoofIngredients, firstStack, primaryNeeder);
-      job.count = toPickUp;
-
-      if (stacks.Count > 1)
-      {
-        job.targetQueueA = [.. stacks.Skip(1)];
-      }
-
-      if (allNeeders.Count > 0)
-      {
-        job.targetQueueB = [.. allNeeders];
-      }
-
-      return job;
     }
 
     return null;
