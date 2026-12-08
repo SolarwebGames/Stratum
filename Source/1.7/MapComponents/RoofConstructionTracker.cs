@@ -113,6 +113,11 @@ public class RoofConstructionTracker(Map map) : MapComponent(map)
 
       map.GetComponent<RoofIntegrityGrid>()?.InitializeRoof(cell, rec.roofDef, rec.stuffDef, rec.glassTint);
 
+      if (Stats.RoofStatCache.IsSkylight(rec.roofDef))
+      {
+        map.mapDrawer?.MapMeshDirty(cell, MapMeshFlagDefOf.GroundGlow);
+      }
+
       RemoveRecord(cell);
     }
   }

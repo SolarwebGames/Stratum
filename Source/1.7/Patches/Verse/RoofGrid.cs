@@ -1,4 +1,5 @@
 using HarmonyLib;
+using RimWorld;
 using Verse;
 
 using SolarWeb.Stratum.Stats;
@@ -83,6 +84,14 @@ public static class RoofGrid_Patch
 
     var region = ___map.regionGrid?.GetValidRegionAt_NoRebuild(c);
     region?.District?.Notify_RoofChanged();
+
+    // Vanilla RoofGrid.SetRoof only dirties GroundGlow on null <-> non-null roof transitions, so
+    // replacing a solid roof with a skylight (or vice versa) would leave the lighting overlay stale.
+    if ((currentRoof != null && RoofStatCache.IsSkylight(currentRoof)) ||
+        (__state != null && RoofStatCache.IsSkylight(__state)))
+    {
+      ___map.mapDrawer?.MapMeshDirty(c, MapMeshFlagDefOf.GroundGlow);
+    }
 
     var integrity = ___map.GetComponent<RoofIntegrityGrid>();
     if (currentRoof != null && RoofStatCache.IsCustomRoof(currentRoof))
