@@ -19,6 +19,11 @@ public class OnRoof : PlaceWorker
     if (hookResult.HasValue) return hookResult.Value;
 
     var attachmentType = RoofBuildings.GetAttachmentType(checkingDef);
+    if (attachmentType == RoofAttachmentType.Rooftop && !RoofBuildings.AllowsVacuum(checkingDef) && AtmosphereUtility.IsExteriorVacuum(map))
+    {
+      return new AcceptanceReport("Stratum_CannotPlaceInVacuum".Translate());
+    }
+
     var rect = GenAdj.OccupiedRect(loc, rot, checkingDef.Size);
 
     foreach (IntVec3 cell in rect)

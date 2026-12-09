@@ -157,6 +157,51 @@ public static class RoofBuildings
     return RoofAttachmentType.Hanging;
   }
 
+  private static readonly bool?[] allowsVacuumCache = new bool?[ushort.MaxValue + 1];
+  private static readonly bool?[] breachesAirtightnessCache = new bool?[ushort.MaxValue + 1];
+
+  public static bool AllowsVacuum(BuildableDef? def)
+  {
+    if (def == null) return true;
+
+    ushort hash = def.shortHash;
+    bool? cached = allowsVacuumCache[hash];
+    if (cached.HasValue) return cached.Value;
+
+    bool allows = true;
+    if (def is ThingDef thingDef)
+    {
+      if (thingDef.entityDefToBuild is ThingDef buildDef)
+      {
+        thingDef = buildDef;
+      }
+      var ext = thingDef.GetModExtension<RoofBuilding>();
+      if (ext != null) allows = ext.allowInVacuum;
+    }
+
+    allowsVacuumCache[hash] = allows;
+    return allows;
+  }
+
+  public static bool BreachesAirtightness(ThingDef? def)
+  {
+    if (def == null) return false;
+
+    ushort hash = def.shortHash;
+    bool? cached = breachesAirtightnessCache[hash];
+    if (cached.HasValue) return cached.Value;
+
+    var ext = def.GetModExtension<RoofBuilding>();
+    bool breaches = ext != null && ext.breachesAirtightness;
+    breachesAirtightnessCache[hash] = breaches;
+    return breaches;
+  }
+
+  public static bool HasAirtightnessBreachingBuildingAt(Map map, IntVec3 cell)
+  {
+    return MapComponents.RoofBuildingTracker.CellHasAirtightnessBreacher(map, cell);
+  }
+
 
   public static bool HasRoofBuildingAt(Map map, IntVec3 cell)
   {

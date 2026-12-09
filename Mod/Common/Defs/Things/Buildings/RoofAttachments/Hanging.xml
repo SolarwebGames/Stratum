@@ -271,6 +271,7 @@
         <attachmentType>Hanging</attachmentType>
         <minifyOnRoofLoss>true</minifyOnRoofLoss>
         <destroyOnRoofLoss>false</destroyOnRoofLoss>
+        <allowInVacuum>false</allowInVacuum>
       </li>
     </modExtensions>
     <researchPrerequisites>
@@ -381,6 +382,7 @@
         <attachmentType>Hanging</attachmentType>
         <minifyOnRoofLoss>true</minifyOnRoofLoss>
         <destroyOnRoofLoss>false</destroyOnRoofLoss>
+        <allowInVacuum>false</allowInVacuum>
       </li>
     </modExtensions>
     <researchPrerequisites>
@@ -516,6 +518,7 @@
         <attachmentType>Hanging</attachmentType>
         <minifyOnRoofLoss>true</minifyOnRoofLoss>
         <destroyOnRoofLoss>false</destroyOnRoofLoss>
+        <allowInVacuum>false</allowInVacuum>
       </li>
       <li Class="SolarWeb.Stratum.DefModExtensions.GrowthBooster">
         <growthRateFactor>1.05</growthRateFactor>

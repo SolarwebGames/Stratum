@@ -167,6 +167,8 @@
         <attachmentType>Rooftop</attachmentType>
         <minifyOnRoofLoss>false</minifyOnRoofLoss>
         <destroyOnRoofLoss>true</destroyOnRoofLoss>
+        <allowInVacuum>false</allowInVacuum>
+        <breachesAirtightness>true</breachesAirtightness>
       </li>
     </modExtensions>
   </ThingDef>

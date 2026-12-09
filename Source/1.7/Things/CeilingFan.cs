@@ -1,6 +1,8 @@
 using RimWorld;
+using UnityEngine;
 using Verse;
 using HediffDefOf = SolarWeb.Stratum.DefOf.HediffDefOf;
+using SolarWeb.Stratum.Utilities;
 
 namespace SolarWeb.Stratum.Things;
 
@@ -27,6 +29,9 @@ public class CeilingFan : Building
     if (!Spawned || Map == null) return;
     if (powerComp == null || !powerComp.PowerOn) return;
 
+    float effectiveness = RoofBuildings.AllowsVacuum(def) ? 1f : AtmosphereUtility.GetCellAirDensity(Position, Map);
+    if (effectiveness <= 1f - AtmosphereUtility.FullVacuumCutoff) return;
+
     Room room = Position.GetRoom(Map);
     if (room == null) return;
 
@@ -37,13 +42,13 @@ public class CeilingFan : Building
       {
         if (pawn.Position.DistanceTo(Position) <= MaxEffectRadius && GenSight.LineOfSight(Position, pawn.Position, Map))
         {
-          ApplyBreezeHediff(pawn, HediffDefOf.CeilingFanBreeze, 350);
+          ApplyBreezeHediff(pawn, HediffDefOf.CeilingFanBreeze, 350, effectiveness);
         }
       }
     }
   }
 
-  private void ApplyBreezeHediff(Pawn pawn, HediffDef hediffDef, int durationTicks)
+  private void ApplyBreezeHediff(Pawn pawn, HediffDef hediffDef, int durationTicks, float severity)
   {
     if (pawn.health == null || pawn.health.hediffSet == null) return;
 
@@ -51,6 +56,7 @@ public class CeilingFan : Building
     if (existing == null)
     {
       Hediff hediff = HediffMaker.MakeHediff(hediffDef, pawn);
+      hediff.Severity = severity;
       var disappearsComp = hediff.TryGetComp<HediffComp_Disappears>();
       if (disappearsComp != null)
       {
@@ -60,12 +66,34 @@ public class CeilingFan : Building
     }
     else
     {
+      existing.Severity = severity;
       var disappearsComp = existing.TryGetComp<HediffComp_Disappears>();
       if (disappearsComp != null)
       {
         disappearsComp.ticksToDisappear = durationTicks;
       }
     }
+  }
+
+  public override string GetInspectString()
+  {
+    string baseText = base.GetInspectString();
+    if (!Spawned || Map == null || RoofBuildings.AllowsVacuum(def)) return baseText;
+
+    float vacuum = AtmosphereUtility.GetCellVacuum(Position, Map);
+    string? notice = null;
+    if (vacuum >= AtmosphereUtility.FullVacuumCutoff)
+    {
+      notice = "SolarWeb_Stratum_CannotFunctionInVacuum".Translate();
+    }
+    else if (vacuum > AtmosphereUtility.PartialVacuumNoticeThreshold)
+    {
+      int pct = Mathf.RoundToInt((1f - vacuum) * 100f);
+      notice = "SolarWeb_Stratum_VacuumReducedEfficiency".Translate(pct);
+    }
+
+    if (string.IsNullOrEmpty(notice)) return baseText;
+    return string.IsNullOrEmpty(baseText) ? notice! : baseText + "\n" + notice;
   }
 
   public override void DrawExtraSelectionOverlays()

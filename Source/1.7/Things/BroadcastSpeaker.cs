@@ -3,6 +3,7 @@ using RimWorld;
 using Verse;
 
 using HediffDefOf = SolarWeb.Stratum.DefOf.HediffDefOf;
+using SolarWeb.Stratum.Utilities;
 
 namespace SolarWeb.Stratum.Things;
 
@@ -39,6 +40,7 @@ public class BroadcastSpeaker : Building
     base.TickRare();
     if (!Spawned || Map == null) return;
     if (powerComp == null || !powerComp.PowerOn) return;
+    if (!RoofBuildings.AllowsVacuum(def) && AtmosphereUtility.IsCellInVacuum(Position, Map)) return;
 
     PowerNet net = powerComp.PowerNet;
     if (net == null) return;
@@ -116,7 +118,15 @@ public class BroadcastSpeaker : Building
   public override string GetInspectString()
   {
     string baseText = base.GetInspectString();
-    if (!Spawned || Map == null || powerComp == null || !powerComp.PowerOn) return baseText;
+    if (!Spawned || Map == null) return baseText;
+
+    bool inVacuum = !RoofBuildings.AllowsVacuum(def) && AtmosphereUtility.IsCellInVacuum(Position, Map);
+    if (powerComp == null || !powerComp.PowerOn)
+    {
+      if (!inVacuum) return baseText;
+      string vacuumNotice = "SolarWeb_Stratum_CannotFunctionInVacuum".Translate();
+      return string.IsNullOrEmpty(baseText) ? vacuumNotice : baseText + "\n" + vacuumNotice;
+    }
 
     PowerNet net = powerComp.PowerNet;
     BroadcastTransmitter? transmitter = net != null ? FindTransmitterOnNet(net) : null;
@@ -127,6 +137,12 @@ public class BroadcastSpeaker : Building
       : "SolarWeb_Stratum_SpeakerDisconnected".Translate();
 
     string text = baseText + "\n" + connStatus;
+
+    if (inVacuum)
+    {
+      text += "\n" + "SolarWeb_Stratum_CannotFunctionInVacuum".Translate();
+      return text;
+    }
 
     if (isConnected && transmitter!.currentProgram != BroadcastProgram.None)
     {
