@@ -36,7 +36,9 @@ public class MapHookRegistry : MapComponent
     SkylightTint,
     SkyGlowMultiplier,
     SolarPowerOutputFactor,
-    DropPodRoofInterception
+    DropPodRoofInterception,
+    ExteriorVacuumCheck,
+    CellVacuumCheck
   }
 
   private static readonly Dictionary<Map, MapHookRegistry> cache = [];
@@ -504,6 +506,18 @@ public class MapHookRegistry : MapComponent
   public delegate float SkyGlowMultiplierHandler(Map map, IntVec3 cell, float baseMultiplier);
   public delegate float SolarPowerOutputFactorHandler(Map map, IntVec3 cell, float baseFactor);
   public delegate bool DropPodRoofInterceptionHandler(Map map, IntVec3 cell, int damageAmount, ref int effectiveHitPoints);
+
+  /// <summary>
+  /// Returns the exterior vacuum fraction in [0, 1] for <paramref name="map"/> (0 = full atmosphere,
+  /// 1 = hard vacuum), or <c>null</c> to defer to the next subscriber / default vanilla check.
+  /// </summary>
+  public delegate float? ExteriorVacuumCheckHandler(Map map);
+
+  /// <summary>
+  /// Returns the interior vacuum fraction in [0, 1] at <paramref name="cell"/> on <paramref name="map"/>
+  /// (0 = full atmosphere, 1 = hard vacuum), or <c>null</c> to defer to the next subscriber / default check.
+  /// </summary>
+  public delegate float? CellVacuumCheckHandler(Map map, IntVec3 cell);
 
   /// <summary>
   /// Runs the RoofBuildingPlacementCheck subscribers, returning the first decisive report or
@@ -1031,5 +1045,91 @@ public class MapHookRegistry : MapComponent
       }
     }
     return intercepted;
+  }
+
+  /// <summary>
+  /// Runs ExteriorVacuumCheck subscribers, returning the first decisive vacuum fraction in [0, 1]
+  /// or <c>null</c> to fall through to vanilla checks.
+  /// </summary>
+  public static float? CheckExteriorVacuum(Map map)
+  {
+    var globalHandlers = GetGlobalHandlers<ExteriorVacuumCheckHandler>(HookId.ExteriorVacuumCheck);
+    if (globalHandlers != null)
+    {
+      for (int i = 0; i < globalHandlers.Count; i++)
+      {
+        try
+        {
+          var result = globalHandlers[i](map);
+          if (result.HasValue) return Mathf.Clamp01(result.Value);
+        }
+        catch (Exception ex)
+        {
+          StratumLog.Error($"Error in global ExteriorVacuumCheck handler: {ex}");
+        }
+      }
+    }
+
+    var handlers = Get(map)?.GetHandlers<ExteriorVacuumCheckHandler>(HookId.ExteriorVacuumCheck);
+    if (handlers != null)
+    {
+      for (int i = 0; i < handlers.Count; i++)
+      {
+        try
+        {
+          var result = handlers[i](map);
+          if (result.HasValue) return Mathf.Clamp01(result.Value);
+        }
+        catch (Exception ex)
+        {
+          StratumLog.Error($"Error in ExteriorVacuumCheck handler: {ex}");
+        }
+      }
+    }
+
+    return null;
+  }
+
+  /// <summary>
+  /// Runs CellVacuumCheck subscribers, returning the first decisive vacuum fraction in [0, 1]
+  /// or <c>null</c> to fall through to vanilla checks.
+  /// </summary>
+  public static float? CheckCellVacuum(Map map, IntVec3 cell)
+  {
+    var globalHandlers = GetGlobalHandlers<CellVacuumCheckHandler>(HookId.CellVacuumCheck);
+    if (globalHandlers != null)
+    {
+      for (int i = 0; i < globalHandlers.Count; i++)
+      {
+        try
+        {
+          var result = globalHandlers[i](map, cell);
+          if (result.HasValue) return Mathf.Clamp01(result.Value);
+        }
+        catch (Exception ex)
+        {
+          StratumLog.Error($"Error in global CellVacuumCheck handler: {ex}");
+        }
+      }
+    }
+
+    var handlers = Get(map)?.GetHandlers<CellVacuumCheckHandler>(HookId.CellVacuumCheck);
+    if (handlers != null)
+    {
+      for (int i = 0; i < handlers.Count; i++)
+      {
+        try
+        {
+          var result = handlers[i](map, cell);
+          if (result.HasValue) return Mathf.Clamp01(result.Value);
+        }
+        catch (Exception ex)
+        {
+          StratumLog.Error($"Error in CellVacuumCheck handler: {ex}");
+        }
+      }
+    }
+
+    return null;
   }
 }
