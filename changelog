@@ -1,3 +1,8 @@
+0.13.19:
+Balance: Rooftop rotary turbine vents can no longer be placed in vacuum, scale down or stop cooling when exposed to vacuum, and breach room airtightness beneath them (in Odyssey and Save Our Ship 2).
+Balance: Air-dependent hanging roof buildings now respond to room vacuum: ceiling fans scale their breeze effectiveness smoothly with remaining air density (disabling in full vacuum), while hanging speakers and aeroponics misters stop functioning in vacuum.
+API: Added continuous ExteriorVacuumCheck and CellVacuumCheck hooks to MapHookRegistry for integration with space and atmosphere mods.
+
 0.13.16:
 Bug Fix: Rooftop solar generators and rooftop lightning rods disappeared from the build menu when using Better Architect Menu, because the compatibility patch pointed them at a removed category.
 Bug Fix: Hanging roof fixtures (such as hanging speakers) could stay permanently visible and ignore the roof fixture toggle while the roof overlay was enabled.
