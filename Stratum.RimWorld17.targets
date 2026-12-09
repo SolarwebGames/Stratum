@@ -17,9 +17,11 @@
     <RimWorldDir Condition=" '$(RimWorldDir)' == '' ">D:\Steam\steamapps\common\RimWorld\</RimWorldDir>
     <WorkshopDir Condition=" '$(WorkshopDir)' == '' ">D:\Steam\steamapps\workshop\content\294100\</WorkshopDir>
     <HarmonyDir Condition=" '$(HarmonyDir)' == '' ">$(WorkshopDir)2009463077\1.7\Assemblies\</HarmonyDir>
+    <UseLocalRimWorld17 Condition=" '$(UseLocalRimWorld17)' == '' and Exists('$(RimWorldDir)UnityStubs.dll') ">true</UseLocalRimWorld17>
+    <UseLocalHarmony17 Condition=" '$(UseLocalHarmony17)' == '' and Exists('$(HarmonyDir)0Harmony.dll') ">true</UseLocalHarmony17>
   </PropertyGroup>
 
-  <ItemGroup>
+  <ItemGroup Condition=" '$(UseLocalRimWorld17)' == 'true' ">
     <Reference Include="Assembly-CSharp">
       <HintPath>$(RimWorldDir)Assembly-CSharp.dll</HintPath>
       <Private>False</Private>
@@ -39,10 +41,18 @@
       <HintPath>$(RimWorldDir)Waylith.dll</HintPath>
       <Private>False</Private>
     </Reference>
+  </ItemGroup>
+
+  <ItemGroup Condition=" '$(UseLocalRimWorld17)' != 'true' ">
+    <!-- Fallback when local RimWorld 1.7 Steam DLLs are unavailable (e.g. CI / codespaces). -->
+    <PackageReference Include="Krafs.Rimworld.Ref" Version="1.7.5028" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <ItemGroup Condition=" '$(UseLocalHarmony17)' == 'true' ">
     <!--
       Harmony is a mod dependency, not a game assembly. Referenced from the Workshop mod's own 1.7
       build (Harmony 3.0.1.0, which lists 1.7 in supportedVersions) so the compile target matches what
-      is actually loaded; Lib.Harmony.Ref only ships .NET Framework reference assemblies.
+      is actually loaded.
     -->
     <Reference Include="0Harmony">
       <HintPath>$(HarmonyDir)0Harmony.dll</HintPath>
@@ -50,11 +60,18 @@
     </Reference>
   </ItemGroup>
 
-  <Target Name="VerifyRimWorld17Assemblies" BeforeTargets="ResolveAssemblyReferences">
-    <Error Condition="!Exists('$(RimWorldDir)UnityStubs.dll')"
-           Text="UnityStubs.dll not found under RimWorldDir '$(RimWorldDir)'. This project needs a RimWorld 1.7 (post-Unity) install. Set -p:RimWorldDir=&lt;game install path, trailing slash&gt;." />
-    <Error Condition="!Exists('$(HarmonyDir)0Harmony.dll')"
-           Text="0Harmony.dll not found under HarmonyDir '$(HarmonyDir)'. Set -p:HarmonyDir=&lt;Harmony mod 1.7 Assemblies path, trailing slash&gt; or -p:WorkshopDir=&lt;workshop content\294100 path, trailing slash&gt;." />
+  <ItemGroup Condition=" '$(UseLocalHarmony17)' != 'true' ">
+    <!-- Fallback when the local Workshop Harmony 1.7 assembly is unavailable. -->
+    <PackageReference Include="Lib.Harmony.Ref" Version="3.0.0-rc.10" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <Target Name="LogRimWorld17Fallback" BeforeTargets="ResolveAssemblyReferences">
+    <Message Condition=" '$(UseLocalRimWorld17)' != 'true' "
+             Importance="high"
+             Text="RimWorld 1.7 local assemblies not found under '$(RimWorldDir)'; falling back to Krafs.Rimworld.Ref." />
+    <Message Condition=" '$(UseLocalHarmony17)' != 'true' "
+             Importance="high"
+             Text="Harmony 1.7 local assembly not found under '$(HarmonyDir)'; falling back to Lib.Harmony.Ref." />
   </Target>
 
 </Project>
