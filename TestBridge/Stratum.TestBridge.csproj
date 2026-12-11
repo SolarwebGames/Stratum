@@ -1,0 +1,74 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Stratum's in-game RimTestBridge tests ([BridgeTest] methods, category "Stratum").
+
+    A soft dependency, like Kalyphos/TestBridge: Mod/LoadFolders.xml only loads TestBridge/1.7 when
+    SolarWeb.RimTestBridge is active, so players without the bridge never load a type that references
+    it. SolarWeb.Stratum.dll itself has no bridge reference.
+
+    Run them with Tests/Stratum.Tests (dotnet test), which launches an isolated RimWorld, or against a
+    running game with `rimbridge tests run -category Stratum` (double dash).
+
+    Stratum is its own repository, so the bridge is referenced by its deployed DLL rather than by a
+    project path. Build RimTestBridge first, or pass -p:RimTestBridgeDir=(folder, trailing slash).
+  -->
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <OutputType>Library</OutputType>
+    <RootNamespace>SolarWeb.Stratum.TestBridge</RootNamespace>
+    <AssemblyName>SolarWeb.Stratum.TestBridge</AssemblyName>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>12.0</LangVersion>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <Nullable>enable</Nullable>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>embedded</DebugType>
+    <WarningLevel>4</WarningLevel>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
+    <RimWorldVersion>1.7</RimWorldVersion>
+  </PropertyGroup>
+
+  <Import Project="..\Stratum.RimWorld17.targets" />
+
+  <PropertyGroup>
+    <RimTestBridgeDir Condition=" '$(RimTestBridgeDir)' == '' ">$(RimWorldDir)Mods\RimTestBridge\1.7\Assemblies\</RimTestBridgeDir>
+  </PropertyGroup>
+
+  <!--
+    Debug deploys straight into the game, beside the Stratum the game loads, so the tests can run.
+    Release never stages into Mod/: the published mod must not carry the test assembly, so a Release
+    build stays in this project's own (git-ignored) bin/.
+  -->
+  <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
+    <Optimize>false</Optimize>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <OutputPath>$(RimWorldDir)Mods\Stratum\TestBridge\$(RimWorldVersion)\Assemblies\</OutputPath>
+  </PropertyGroup>
+
+  <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
+    <Optimize>true</Optimize>
+    <DefineConstants>TRACE</DefineConstants>
+    <OutputPath>$(MSBuildProjectDirectory)\bin\Release\</OutputPath>
+  </PropertyGroup>
+
+  <!-- Every referenced mod assembly ships with its own mod: nothing may be copied next to this one. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Stratum.1.7.csproj">
+      <Private>False</Private>
+    </ProjectReference>
+    <Reference Include="SolarWeb.RimTestBridge">
+      <HintPath>$(RimTestBridgeDir)SolarWeb.RimTestBridge.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="RequireRimTestBridge" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(RimTestBridgeDir)SolarWeb.RimTestBridge.dll')"
+           Text="SolarWeb.RimTestBridge.dll not found in '$(RimTestBridgeDir)'. Build RimTestBridge (Debug deploys it to the game) or pass -p:RimTestBridgeDir=..." />
+  </Target>
+
+</Project>
