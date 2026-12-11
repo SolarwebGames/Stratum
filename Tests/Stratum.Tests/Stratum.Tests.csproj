@@ -4,7 +4,7 @@
     Runs Stratum's in-game tests (TestBridge/, [BridgeTest] category "Stratum") from dotnet test.
 
     StratumSession launches a throwaway RimWorld with an isolated profile (Core, the DLCs, Harmony,
-    RimTestBridge and Stratum - no other mods), starts a quick-test colony, and each in-game test
+    RimTestBridge, Stratum and the dev-only Stratum test mod - no other mods), starts a quick-test colony, and each in-game test
     becomes its own NUnit case. Set RIMBRIDGE_STRATUM_ATTACH=1 to use an already running game on
     RIMBRIDGE_PORT (default 8765) instead.
 
@@ -56,7 +56,7 @@
   </Target>
 
   <ItemGroup>
-    <AssemblyMetadata Include="StratumTestBridgeDll" Value="$(RimWorldDir)Mods\Stratum\TestBridge\1.7\Assemblies\SolarWeb.Stratum.TestBridge.dll" />
+    <AssemblyMetadata Include="StratumTestBridgeDll" Value="$(RimWorldDir)Mods\StratumTestBridge\1.7\Assemblies\SolarWeb.Stratum.TestBridge.dll" />
     <AssemblyMetadata Include="StratumRepoRoot" Value="$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\..'))" />
   </ItemGroup>
 

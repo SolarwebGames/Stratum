@@ -3,12 +3,14 @@
   <!--
     Stratum's in-game RimTestBridge tests ([BridgeTest] methods, category "Stratum").
 
-    A soft dependency, like Kalyphos/TestBridge: Mod/LoadFolders.xml only loads TestBridge/1.7 when
-    SolarWeb.RimTestBridge is active, so players without the bridge never load a type that references
-    it. SolarWeb.Stratum.dll itself has no bridge reference.
+    Shipped as its own developer-only mod, SolarWeb.Stratum.TestBridge (About/ here), never inside
+    Stratum: a Debug build deploys it to <RimWorld>/Mods/StratumTestBridge. Stratum itself has no
+    bridge reference and its LoadFolders.xml no bridge entry, so the published mod carries no trace of
+    the tests (and the Workshop uploader, which requires every LoadFolders folder to exist, is happy).
 
     Run them with Tests/Stratum.Tests (dotnet test), which launches an isolated RimWorld, or against a
-    running game with `rimbridge tests run -category Stratum` (double dash).
+    running game with Stratum, RimTestBridge and this mod active: `rimbridge tests run -category
+    Stratum` (double dash).
 
     Stratum is its own repository, so the bridge is referenced by its deployed DLL rather than by a
     project path. Build RimTestBridge first, or pass -p:RimTestBridgeDir=(folder, trailing slash).
@@ -39,15 +41,26 @@
   </PropertyGroup>
 
   <!--
-    Debug deploys straight into the game, beside the Stratum the game loads, so the tests can run.
+    Debug deploys the dev mod straight into the game, so the tests can run.
     Release never stages into Mod/: the published mod must not carry the test assembly, so a Release
     build stays in this project's own (git-ignored) bin/.
   -->
+  <PropertyGroup>
+    <TestModDir>$(RimWorldDir)Mods\StratumTestBridge\</TestModDir>
+  </PropertyGroup>
+
   <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
     <Optimize>false</Optimize>
     <DefineConstants>DEBUG;TRACE</DefineConstants>
-    <OutputPath>$(RimWorldDir)Mods\Stratum\TestBridge\$(RimWorldVersion)\Assemblies\</OutputPath>
+    <OutputPath>$(TestModDir)$(RimWorldVersion)\Assemblies\</OutputPath>
   </PropertyGroup>
+
+  <!-- The dev mod's metadata, beside the assembly the Debug build just put there. -->
+  <Target Name="DeployTestModAbout" AfterTargets="Build" Condition=" '$(Configuration)' == 'Debug' ">
+    <Copy SourceFiles="About\About.xml" DestinationFolder="$(TestModDir)About\" SkipUnchangedFiles="true" />
+    <!-- Earlier builds deployed into Stratum's own folder; remove that copy so it can't linger. -->
+    <RemoveDir Directories="$(RimWorldDir)Mods\Stratum\TestBridge" Condition="Exists('$(RimWorldDir)Mods\Stratum\TestBridge')" />
+  </Target>
 
   <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
     <Optimize>true</Optimize>

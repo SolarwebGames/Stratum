@@ -46,7 +46,8 @@ public sealed class StratumSession
           throw new ArgumentException($"Unknown STRATUM_TEST_MODS entry '{extra}' (known: sos2).");
       }
     }
-    mods.Add("solarweb.stratum"); // last: Stratum loads after the mods it has compatibility for
+    mods.Add("solarweb.stratum"); // after the mods it has compatibility for
+    mods.Add("solarweb.stratum.testbridge"); // the dev-only mod carrying the in-game tests
     return mods.ToArray();
   }
 
@@ -87,8 +88,8 @@ public sealed class StratumSession
     var listed = await Client.InvokeAsync("tests.list", new { category = "Stratum" });
     int count = listed.GetProperty("tests").GetArrayLength();
     if (count == 0)
-      Assert.Fail("The game has no Stratum in-game tests. Is SolarWeb.Stratum.TestBridge.dll deployed to Mods/Stratum/TestBridge/1.7/Assemblies, " +
-                  "and are both Stratum and RimTestBridge active?");
+      Assert.Fail("The game has no Stratum in-game tests. Build TestBridge/Stratum.TestBridge.csproj in Debug (it deploys the dev mod " +
+                  "to Mods/StratumTestBridge) and make sure RimTestBridge, Stratum and SolarWeb.Stratum.TestBridge are active.");
     TestContext.Progress.WriteLine($"{count} Stratum in-game tests registered.");
 
     await ReportLoadErrorsAsync();
