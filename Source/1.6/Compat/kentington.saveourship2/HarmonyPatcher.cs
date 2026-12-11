@@ -12,7 +12,7 @@ internal static class HarmonyPatcher
   static HarmonyPatcher()
   {
     var harmony = new Harmony("com.SolarWeb.Stratum.SOS2");
-    harmony.PatchAll();
+    harmony.PatchAll(typeof(HarmonyPatcher).Assembly);
 
     MapHookRegistry.RegisterGlobal<MapHookRegistry.ExteriorVacuumCheckHandler>(
       MapHookRegistry.HookId.ExteriorVacuumCheck,

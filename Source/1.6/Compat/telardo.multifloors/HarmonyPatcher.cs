@@ -9,7 +9,7 @@ internal static class HarmonyPatcher
   static HarmonyPatcher()
   {
     var harmony = new Harmony("com.SolarWeb.Stratum.MultiFloors");
-    harmony.PatchAll();
+    harmony.PatchAll(typeof(HarmonyPatcher).Assembly);
 
     MultiFloorSubscribers.Register();
   }
