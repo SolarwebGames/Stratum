@@ -58,30 +58,40 @@
     </ProjectReference>
   </ItemGroup>
 
+  <Import Project="..\..\..\..\Stratum.RimWorld17.targets" />
+
   <!--
-    Save Our Ship 2, referenced as a prebuilt assembly rather than by ProjectReference: the upstream
-    project targets net48 and a net10.0 project cannot reference it (NU1201). SOS2 has no 1.7
-    release, so this shim compiles but cannot load until it does.
+    Save Our Ship 2, referenced as a prebuilt assembly rather than by ProjectReference (the upstream
+    project is not part of this build). SOS2 now ships a net10.0 build for 1.7 compiled against the
+    post-Unity engine, used when installed (Workshop item 1909914131, or -p:SOS2Dir=...). Without
+    it the shim falls back to the vendored 1.6 assembly, which was built against real Unity and so
+    also needs the compile-time UnityEngine.CoreModule facade (see the facade's csproj; never shipped).
   -->
-  <ItemGroup>
+  <PropertyGroup>
+    <SOS2Dir Condition=" '$(SOS2Dir)' == '' ">$(WorkshopDir)1909914131\</SOS2Dir>
+    <UseInstalledSOS2 Condition=" '$(UseInstalledSOS2)' == '' and Exists('$(SOS2Dir)1.7\Assemblies\ShipsHaveInsides.dll') ">true</UseInstalledSOS2>
+  </PropertyGroup>
+
+  <ItemGroup Condition=" '$(UseInstalledSOS2)' == 'true' ">
     <Reference Include="ShipsHaveInsides">
-      <HintPath>..\..\..\..\ReferenceCode\SaveOurShip2\1.6\Assemblies\ShipsHaveInsides.dll</HintPath>
+      <HintPath>$(SOS2Dir)1.7\Assemblies\ShipsHaveInsides.dll</HintPath>
       <Private>False</Private>
     </Reference>
   </ItemGroup>
 
-  <!--
-    Compile-time-only facade that resolves the upstream mod's [UnityEngine.CoreModule] typerefs to
-    UnityStubs' types. Required because this shim compiles against the upstream mod's 1.6 assembly,
-    which was built against real Unity; see the facade's own csproj for the full reasoning. Never
-    shipped.
-  -->
-  <ItemGroup>
+  <ItemGroup Condition=" '$(UseInstalledSOS2)' != 'true' ">
+    <Reference Include="ShipsHaveInsides">
+      <HintPath>..\..\..\..\ReferenceCode\SaveOurShip2\1.6\Assemblies\ShipsHaveInsides.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <ProjectReference Include="..\..\..\..\Compat.Facades\UnityEngine.CoreModule\UnityEngine.CoreModule.csproj">
       <Private>false</Private>
     </ProjectReference>
   </ItemGroup>
 
-  <Import Project="..\..\..\..\Stratum.RimWorld17.targets" />
+  <Target Name="LogSOS2Reference" BeforeTargets="ResolveAssemblyReferences">
+    <Message Importance="high" Condition=" '$(UseInstalledSOS2)' == 'true' " Text="Stratum_SOS2: compiling against installed SOS2 $(SOS2Dir)1.7" />
+    <Message Importance="high" Condition=" '$(UseInstalledSOS2)' != 'true' " Text="Stratum_SOS2: installed SOS2 1.7 not found; compiling against the vendored 1.6 assembly" />
+  </Target>
 
 </Project>
