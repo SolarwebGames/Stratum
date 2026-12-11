@@ -16,6 +16,33 @@ public class GreenhouseGaze : JobDriver
     return true;
   }
 
+  private bool HasAdjacentCompanion()
+  {
+    var map = pawn.Map;
+    if (map == null) return false;
+
+    var pos = pawn.Position;
+    var room = pawn.GetRoom();
+    if (room == null) return false;
+
+    for (int i = 0; i < 4; i++)
+    {
+      var adjCell = pos + GenAdj.CardinalDirections[i];
+      if (adjCell.InBounds(map) && adjCell.GetRoom(map) == room)
+      {
+        var things = adjCell.GetThingList(map);
+        for (int j = 0; j < things.Count; j++)
+        {
+          if (things[j] is Pawn otherPawn && otherPawn != pawn && otherPawn.CurJob?.def == job.def)
+          {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
   private List<Pawn> GetAdjacentCompanions()
   {
     List<Pawn> list = [];
@@ -59,8 +86,7 @@ public class GreenhouseGaze : JobDriver
       var map = pawn.Map;
       if (map == null) return;
 
-      var companions = GetAdjacentCompanions();
-      if (companions.Count > 0)
+      if (HasAdjacentCompanion())
       {
         pawn.skills?.Learn(SkillDefOf.Social, 0.05f * delta);
       }
@@ -102,13 +128,7 @@ public class GreenhouseGaze : JobDriver
     gazeToil.FailOn(() =>
     {
       var room = pawn.GetRoom();
-      return room == null || room.Role != DefOf.RoomRoleDefOf.Greenhouse;
-    });
-
-    gazeToil.FailOn(() =>
-    {
-      var room = pawn.GetRoom();
-      return room == null || !HasPlants(room);
+      return room == null || room.Role != DefOf.RoomRoleDefOf.Greenhouse || !JoyGivers.GreenhouseGaze.HasPlants(room);
     });
 
     gazeToil.FailOn(() =>
@@ -118,26 +138,6 @@ public class GreenhouseGaze : JobDriver
     });
 
     yield return gazeToil;
-  }
-
-  private bool HasPlants(Room room)
-  {
-    var map = room.Map;
-    if (map == null) return false;
-
-    foreach (var cell in room.Cells)
-    {
-      List<Thing> things = cell.GetThingList(map);
-      for (int i = 0; i < things.Count; i++)
-      {
-        if (things[i] is Plant)
-        {
-          return true;
-        }
-      }
-    }
-
-    return false;
   }
 
   public override string GetReport()

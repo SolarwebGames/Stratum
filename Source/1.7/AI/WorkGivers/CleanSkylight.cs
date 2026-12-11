@@ -4,6 +4,7 @@ using Verse;
 using Verse.AI;
 
 using SolarWeb.Stratum.MapComponents;
+using SolarWeb.Stratum.Utilities;
 
 namespace SolarWeb.Stratum.AI.WorkGivers;
 
@@ -11,32 +12,50 @@ public class CleanSkylight : WorkGiver_Scanner
 {
   public override PathEndMode PathEndMode => PathEndMode.Touch;
 
+  public override bool AllowUnreachable => true;
+
   public override Danger MaxPathDanger(Pawn pawn)
   {
     return Danger.Deadly;
   }
 
+  public override bool ShouldSkip(Pawn pawn, bool forced = false)
+  {
+    if (!Stratum.Settings.enableSkylightCoating) return true;
+    var map = pawn.Map;
+    if (map == null) return true;
+    if (!forced && (map.weatherManager.RainRate > 0.1f || map.weatherManager.SnowRate > 0.1f)) return true;
+
+    var dirt = map.GetComponent<SkylightCoating>();
+    return dirt == null || dirt.ActiveSkylightCellsSet.Count == 0;
+  }
+
   public override IEnumerable<IntVec3> PotentialWorkCellsGlobal(Pawn pawn)
   {
     var map = pawn.Map;
-    if (map == null) yield break;
-
-    if (map.weatherManager.RainRate > 0.1f || map.weatherManager.SnowRate > 0.1f) yield break;
+    if (map == null || !Stratum.Settings.enableSkylightCoating) return System.Array.Empty<IntVec3>();
+    if (map.weatherManager.RainRate > 0.1f || map.weatherManager.SnowRate > 0.1f) return System.Array.Empty<IntVec3>();
 
     var dirt = map.GetComponent<SkylightCoating>();
-    if (dirt == null) yield break;
+    var home = map.areaManager?.Home;
+    if (dirt == null || home == null) return System.Array.Empty<IntVec3>();
 
-    foreach (var cell in map.areaManager.Home.ActiveCells)
+    var skylights = dirt.ActiveSkylightCellsSet;
+    if (skylights.Count == 0) return System.Array.Empty<IntVec3>();
+
+    List<IntVec3>? results = null;
+    var indices = map.cellIndices;
+    foreach (int idx in skylights)
     {
-      var roof = map.roofGrid.RoofAt(cell);
-      if (roof != null && Stats.RoofStatCache.IsSkylight(roof))
+      if (!home[idx]) continue;
+      if (dirt.GetCoatingOpacity(idx) > SkylightCoating.CleanThreshold)
       {
-        if (dirt.GetCoatingOpacity(cell) > SkylightCoating.CleanThreshold)
-        {
-          yield return cell;
-        }
+        results ??= [];
+        results.Add(indices.IndexToCell(idx));
       }
     }
+
+    return results ?? (IEnumerable<IntVec3>)System.Array.Empty<IntVec3>();
   }
 
   public override bool HasJobOnCell(Pawn pawn, IntVec3 cell, bool forced = false)
@@ -82,16 +101,21 @@ public class CleanSkylight : WorkGiver_Scanner
       return false;
     }
 
-    if (!pawn.CanReach(cell, PathEndMode.Touch, Danger.Deadly, false, false, TraverseMode.ByPawn))
+    if (!RoofReachUtility.CanReachRoofCell(pawn, cell, Danger.Deadly, forced))
     {
+      JobFailReason.Is("NoPath".Translate());
       return false;
     }
 
     return true;
   }
 
-  public override Job JobOnCell(Pawn pawn, IntVec3 cell, bool forced = false)
+  public override Job? JobOnCell(Pawn pawn, IntVec3 cell, bool forced = false)
   {
-    return JobMaker.MakeJob(DefDatabase<JobDef>.GetNamed("SolarWeb-Stratum-CleanSkylight"), cell);
+    if (!RoofReachUtility.TryFindStandCell(pawn, cell, Danger.Deadly, forced, out IntVec3 standCell))
+    {
+      return null;
+    }
+    return JobMaker.MakeJob(DefDatabase<JobDef>.GetNamed("SolarWeb-Stratum-CleanSkylight"), cell, standCell);
   }
 }

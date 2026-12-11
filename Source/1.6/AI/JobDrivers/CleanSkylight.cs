@@ -5,6 +5,7 @@ using Verse;
 using Verse.AI;
 
 using SolarWeb.Stratum.MapComponents;
+using SolarWeb.Stratum.Utilities;
 
 namespace SolarWeb.Stratum.AI.JobDrivers;
 
@@ -32,10 +33,12 @@ public class CleanSkylight : JobDriver
 
   protected override IEnumerable<Toil> MakeNewToils()
   {
-    this.FailOn(() => !pawn.CanReach(Cell, PathEndMode.Touch, Danger.Deadly));
+    this.FailOn(() => !RoofReachUtility.CanReachRoofCell(pawn, Cell, Danger.Deadly, job.playerForced));
     this.FailOn(() => pawn.Faction == Faction.OfPlayer && !pawn.Map.areaManager.Home[Cell] && !job.playerForced);
 
-    yield return Toils_Goto.GotoCell(TargetIndex.A, PathEndMode.Touch);
+    yield return TargetB.IsValid
+      ? Toils_Goto.GotoCell(TargetIndex.B, PathEndMode.OnCell)
+      : RoofReachUtility.MakeGotoRoofCellToil(() => Cell, Danger.Deadly);
 
     Toil clean = ToilMaker.MakeToil("MakeNewToils");
     clean.defaultCompleteMode = ToilCompleteMode.Never;
@@ -69,7 +72,7 @@ public class CleanSkylight : JobDriver
       }
     };
     clean.WithProgressBar(TargetIndex.A, () => workDone / workRequired);
-    clean.FailOnCannotTouch(TargetIndex.A, PathEndMode.Touch);
+    clean.FailOn(() => !pawn.Position.AdjacentTo8WayOrInside(Cell));
     clean.WithEffect(EffecterDefOf.Clean, TargetIndex.A);
 
     yield return clean;

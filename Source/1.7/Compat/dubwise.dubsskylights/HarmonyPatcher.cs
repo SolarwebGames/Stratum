@@ -9,7 +9,7 @@ internal static class HarmonyPatcher
   static HarmonyPatcher()
   {
     var harmony = new Harmony("com.SolarWeb.Stratum.DubsSkylights");
-    harmony.PatchAll();
+    harmony.PatchAll(typeof(HarmonyPatcher).Assembly);
 
     // Unpatch Dubs Skylights' GroundGlowAt and SectionLayer_LightingOverlay patches to avoid conflicts with Stratum's lighting systems
     var originalGlow = AccessTools.Method(typeof(GlowGrid), nameof(GlowGrid.GroundGlowAt));

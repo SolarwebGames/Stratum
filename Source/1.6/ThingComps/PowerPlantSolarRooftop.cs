@@ -61,7 +61,7 @@ public class PowerPlantSolarRooftop : CompPowerPlantSolar
 
   public override void UpdateDesiredPowerOutput()
   {
-    if (parent == null || Find.TickManager == null) return;
+    if (parent == null || !parent.Spawned || parent.Map == null || Find.TickManager == null) return;
 
     if ((parent.thingIDNumber + Find.TickManager.TicksGame) % 30 == 0)
     {
@@ -93,7 +93,7 @@ public class PowerPlantSolarRooftop : CompPowerPlantSolar
 
   public override void PostDraw()
   {
-    if (parent == null || parent.def == null) return;
+    if (parent == null || !parent.Spawned || parent.Map == null || parent.def == null) return;
 
     Vector2 drawSize = parent.def.graphicData != null ? parent.def.graphicData.drawSize : Vector2.one;
     Vector2 relativeBarSize = new Vector2(drawSize.x * 0.575f, drawSize.y * 0.035f);

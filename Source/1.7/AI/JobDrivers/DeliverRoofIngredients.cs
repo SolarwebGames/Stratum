@@ -4,6 +4,7 @@ using Verse;
 using Verse.AI;
 
 using SolarWeb.Stratum.Things;
+using SolarWeb.Stratum.Utilities;
 using RimWorld;
 
 namespace SolarWeb.Stratum.AI.JobDrivers;
@@ -45,7 +46,7 @@ public class DeliverRoofIngredients : JobDriver
 
     yield return Toils_Haul.JumpIfAlsoCollectingNextTargetInQueue(gotoStack, StackInd);
 
-    Toil gotoFrame = Toils_Goto.GotoThing(FrameInd, PathEndMode.ClosestTouch);
+    Toil gotoFrame = RoofReachUtility.MakeGotoRoofCellToil(() => CurrentFrame.Position, Danger.Deadly);
     yield return gotoFrame;
 
     Toil deposit = ToilMaker.MakeToil("DepositRoofMaterials");

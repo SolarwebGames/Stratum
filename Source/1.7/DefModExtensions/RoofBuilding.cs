@@ -13,4 +13,6 @@ public class RoofBuilding : DefModExtension
   public RoofAttachmentType attachmentType = RoofAttachmentType.Hanging;
   public bool minifyOnRoofLoss = true;
   public bool destroyOnRoofLoss = false;
+  public bool allowInVacuum = true;
+  public bool breachesAirtightness = false;
 }

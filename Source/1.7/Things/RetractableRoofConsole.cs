@@ -75,6 +75,13 @@ public class RetractableRoofConsole : Building
   public override void DeSpawn(DestroyMode mode = DestroyMode.Vanish)
   {
     base.DeSpawn(mode);
+    isTransitioning = false;
+    jobPending = false;
+    canopyMapped = false;
+    canopyCells.Clear();
+    transitionRings.Clear();
+    blockedCells.Clear();
+    powerComp = null;
     cachedTracker = null;
     cachedIntegrityGrid = null;
     cachedAnimator = null;
@@ -131,10 +138,11 @@ public class RetractableRoofConsole : Building
   {
     if (Map?.roofGrid == null || canopyCells.Count == 0) return CanopyState.Extended;
 
+    var animator = cachedAnimator;
     int openCount = 0;
     foreach (var c in canopyCells)
     {
-      if (Map.roofGrid.RoofAt(c) == null) openCount++;
+      if (Map.roofGrid.RoofAt(c) == null && (animator == null || !animator.HasPendingRoof(c))) openCount++;
     }
 
     if (openCount == 0) return CanopyState.Extended;
@@ -159,6 +167,8 @@ public class RetractableRoofConsole : Building
   public override IEnumerable<Gizmo> GetGizmos()
   {
     foreach (var g in base.GetGizmos()) yield return g;
+
+    if (!Spawned || Map == null) yield break;
 
     EnsureCanopyMapped();
 
@@ -383,6 +393,7 @@ public class RetractableRoofConsole : Building
   public override void DrawExtraSelectionOverlays()
   {
     base.DrawExtraSelectionOverlays();
+    if (!Spawned || Map == null) return;
 
     if (canopyCells.Count > 0)
     {
@@ -401,6 +412,16 @@ public class RetractableRoofConsole : Building
 
     if (isOpeningRequested)
     {
+      // Panels still sliding shut from an interrupted close have no roof in the grid yet, so the
+      // rings holding them read as already open and are skipped below - and RetractCell, which
+      // cancels a pending panel, never visits them. Cancel every in-flight close up front; each
+      // cell keeps its tracker record, so it simply stays open.
+      var animator = cachedAnimator;
+      if (animator != null)
+      {
+        foreach (var cell in canopyCells) animator.CancelPendingRoof(cell);
+      }
+
       currentRingIndex = 0;
       while (currentRingIndex < transitionRings.Count && RingIsAlreadyOpen(transitionRings[currentRingIndex]))
         currentRingIndex++;
@@ -609,9 +630,9 @@ public class RetractableRoofConsole : Building
           RecalculateRings();
         }
 
-        if (powerComp != null)
+        if (powerComp != null && powerComp.PowerOn)
         {
-          powerComp.PowerOutput = -200f;
+          powerComp.PowerOutput = -powerComp.Props.PowerConsumption;
         }
         return;
       }
@@ -625,9 +646,9 @@ public class RetractableRoofConsole : Building
         {
           powerComp.PowerOutput = -Mathf.Max(50f, desiredPower * powerRatio);
         }
-        else
+        else if (powerComp.PowerOn)
         {
-          powerComp.PowerOutput = -desiredPower;
+          powerComp.PowerOutput = -powerComp.Props.PowerConsumption;
         }
       }
 
@@ -642,6 +663,11 @@ public class RetractableRoofConsole : Building
       {
         isTransitioning = false;
         return;
+      }
+
+      if (!isOpeningRequested && currentRingIndex >= transitionRings.Count)
+      {
+        currentRingIndex = transitionRings.Count - 1;
       }
 
       int animationDuration = 1; // Default minimum to prevent div by 0
@@ -731,6 +757,8 @@ public class RetractableRoofConsole : Building
   /// </summary>
   private void RetractCell(IntVec3 cell, int animationDuration)
   {
+    cachedAnimator?.CancelPendingRoof(cell);
+
     var roof = Map.roofGrid.RoofAt(cell);
     if (!IsRetractableRoof(roof)) return;
 
@@ -798,9 +826,9 @@ public class RetractableRoofConsole : Building
 
   private bool BordersEmptyAir(IntVec3 cell)
   {
-    for (int i = 0; i < 8; i++)
+    for (int i = 0; i < 4; i++)
     {
-      IntVec3 n = cell + GenAdj.AdjacentCells[i];
+      IntVec3 n = cell + GenAdj.CardinalDirections[i];
       if (!n.InBounds(Map)) continue;
       if (canopyCells.Contains(n)) continue;
 

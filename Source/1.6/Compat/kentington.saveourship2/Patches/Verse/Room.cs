@@ -2,6 +2,7 @@ using HarmonyLib;
 using SaveOurShip2;
 using Verse;
 
+using SolarWeb.Stratum.MapComponents;
 using SolarWeb.Stratum.Stats;
 
 namespace SolarWeb.Stratum.SOS2.Patches;
@@ -19,7 +20,14 @@ public static class Room_OpenRoofCount_Patch
     var map = __instance.Map;
     if (map == null || !map.IsSpace()) return;
 
-    var integrity = map.GetComponent<MapComponents.RoofIntegrityGrid>();
+    if (RoofBuildingTracker.RoomHasAirtightnessBreacher(map, __instance))
+    {
+      __result = 1;
+      ___cachedOpenRoofCount = 1;
+      return;
+    }
+
+    var integrity = map.GetComponent<RoofIntegrityGrid>();
 
     foreach (var cell in __instance.Cells)
     {

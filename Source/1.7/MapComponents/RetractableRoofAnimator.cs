@@ -75,6 +75,7 @@ public class RetractableRoofAnimator : MapComponent
 
   public void AddPendingRoof(IntVec3 cell, RoofDef def, ThingDef? stuff, Color tint, short hp, int delayTicks)
   {
+    CancelPendingRoof(cell);
     pendingRoofs.Add(new PendingRoof
     {
       cell = cell,
@@ -84,6 +85,26 @@ public class RetractableRoofAnimator : MapComponent
       hp = hp,
       placementTick = Find.TickManager.TicksGame + delayTicks
     });
+  }
+
+  public void CancelPendingRoof(IntVec3 cell)
+  {
+    for (int i = pendingRoofs.Count - 1; i >= 0; i--)
+    {
+      if (pendingRoofs[i].cell == cell)
+      {
+        pendingRoofs.RemoveAt(i);
+      }
+    }
+  }
+
+  public bool HasPendingRoof(IntVec3 cell)
+  {
+    for (int i = 0; i < pendingRoofs.Count; i++)
+    {
+      if (pendingRoofs[i].cell == cell) return true;
+    }
+    return false;
   }
 
   public override void MapComponentTick()

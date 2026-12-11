@@ -22,8 +22,9 @@ public class GreenhouseGaze : JoyGiver
     List<Room> candidateRooms = [];
 
     var rooms = map.regionGrid.AllRooms;
-    foreach (var room in rooms)
+    for (int i = 0; i < rooms.Count; i++)
     {
+      var room = rooms[i];
       if (room.Role == DefOf.RoomRoleDefOf.Greenhouse && HasPlants(room))
       {
         candidateRooms.Add(room);
@@ -35,8 +36,10 @@ public class GreenhouseGaze : JoyGiver
       return null!;
     }
 
-    foreach (var p in map.mapPawns.AllPawnsSpawned)
+    var allPawns = map.mapPawns.AllPawnsSpawned;
+    for (int pIdx = 0; pIdx < allPawns.Count; pIdx++)
     {
+      var p = allPawns[pIdx];
       if (p != pawn && p.CurJob?.def == def.jobDef)
       {
         var room = p.GetRoom();
@@ -52,7 +55,6 @@ public class GreenhouseGaze : JoyGiver
             if (adjCell.InBounds(map) &&
                 adjCell.Walkable(map) &&
                 !adjCell.IsForbidden(pawn) &&
-                pawn.CanReach(adjCell, PathEndMode.OnCell, Danger.None) &&
                 adjCell.GetRoom(map) == room &&
                 !IsCellOccupied(adjCell, map))
             {
@@ -68,17 +70,9 @@ public class GreenhouseGaze : JoyGiver
             }
           }
 
-          IntVec3 targetAdjCell = IntVec3.Invalid;
-          if (adjCandidates.Count > 0)
-          {
-            targetAdjCell = adjCandidates.RandomElement();
-          }
-          else if (adjFallback.Count > 0)
-          {
-            targetAdjCell = adjFallback.RandomElement();
-          }
-
-          if (targetAdjCell.IsValid)
+          HashSet<Region>? unreachableAdjRegions = null;
+          if (TryPickReachableCell(adjCandidates, pawn, map, ref unreachableAdjRegions, out IntVec3 targetAdjCell) ||
+              TryPickReachableCell(adjFallback, pawn, map, ref unreachableAdjRegions, out targetAdjCell))
           {
             return JobMaker.MakeJob(def.jobDef, targetAdjCell);
           }
@@ -96,7 +90,6 @@ public class GreenhouseGaze : JoyGiver
     {
       if (cell.Walkable(map) &&
           !cell.IsForbidden(pawn) &&
-          pawn.CanReach(cell, PathEndMode.OnCell, Danger.None) &&
           !IsCellOccupied(cell, map))
       {
         var roof = map.roofGrid.RoofAt(cell);
@@ -111,26 +104,66 @@ public class GreenhouseGaze : JoyGiver
       }
     }
 
-    IntVec3 targetCell = IntVec3.Invalid;
-    if (candidateCells.Count > 0)
+    HashSet<Region>? unreachableRegions = null;
+    if (TryPickReachableCell(candidateCells, pawn, map, ref unreachableRegions, out IntVec3 targetCell) ||
+        TryPickReachableCell(fallbackCells, pawn, map, ref unreachableRegions, out targetCell))
     {
-      targetCell = candidateCells.RandomElement();
-    }
-    else if (fallbackCells.Count > 0)
-    {
-      targetCell = fallbackCells.RandomElement();
+      return JobMaker.MakeJob(def.jobDef, targetCell);
     }
 
-    if (!targetCell.IsValid)
-    {
-      return null!;
-    }
-
-    return JobMaker.MakeJob(def.jobDef, targetCell);
+    return null!;
   }
 
-  private bool HasPlants(Room room)
+  private static bool TryPickReachableCell(List<IntVec3> cells, Pawn pawn, Map map, ref HashSet<Region>? unreachableRegions, out IntVec3 result)
   {
+    while (cells.Count > 0)
+    {
+      int idx = Rand.Range(0, cells.Count);
+      IntVec3 cell = cells[idx];
+      int last = cells.Count - 1;
+      cells[idx] = cells[last];
+      cells.RemoveAt(last);
+
+      Region? region = cell.GetRegion(map);
+      if (region != null && unreachableRegions != null && unreachableRegions.Contains(region))
+      {
+        continue;
+      }
+
+      if (pawn.CanReach(cell, PathEndMode.OnCell, Danger.None))
+      {
+        result = cell;
+        return true;
+      }
+
+      if (region != null)
+      {
+        unreachableRegions ??= [];
+        unreachableRegions.Add(region);
+      }
+    }
+
+    result = IntVec3.Invalid;
+    return false;
+  }
+
+  internal static bool HasPlants(Room room)
+  {
+    if (room == null) return false;
+
+    if (ThingRequestGroupUtility.StoreInRegion(ThingRequestGroup.Plant))
+    {
+      var regions = room.Regions;
+      for (int i = 0; i < regions.Count; i++)
+      {
+        if (regions[i].ListerThings.ThingsInGroup(ThingRequestGroup.Plant).Count > 0)
+        {
+          return true;
+        }
+      }
+      return false;
+    }
+
     var map = room.Map;
     if (map == null) return false;
 

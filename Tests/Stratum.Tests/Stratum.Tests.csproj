@@ -1,0 +1,63 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Runs Stratum's in-game tests (TestBridge/, [BridgeTest] category "Stratum") from dotnet test.
+
+    StratumSession launches a throwaway RimWorld with an isolated profile (Core, the DLCs, Harmony,
+    RimTestBridge, Stratum and the dev-only Stratum test mod - no other mods), starts a quick-test colony, and each in-game test
+    becomes its own NUnit case. Set RIMBRIDGE_STRATUM_ATTACH=1 to use an already running game on
+    RIMBRIDGE_PORT (default 8765) instead.
+
+    Stratum is its own repository; RimTestBridgeSrc points at the RimTestBridge sources
+    (default: the DeadOrbit layout, ../../../RimTestBridge/src/).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>12.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>SolarWeb.Stratum.Tests</RootNamespace>
+    <AssemblyName>SolarWeb.Stratum.Tests</AssemblyName>
+    <RimWorldDir Condition=" '$(RimWorldDir)' == '' ">D:\Steam\steamapps\common\RimWorld\</RimWorldDir>
+    <RimTestBridgeSrc Condition=" '$(RimTestBridgeSrc)' == '' ">$(MSBuildProjectDirectory)\..\..\..\RimTestBridge\src\</RimTestBridgeSrc>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(RimTestBridgeSrc)RimTestBridge.Client\RimTestBridge.Client.csproj" />
+    <!-- Built (and, in Debug, deployed into the game) first; never referenced as an assembly. -->
+    <ProjectReference Include="..\..\TestBridge\Stratum.TestBridge.csproj">
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <Private>false</Private>
+    </ProjectReference>
+  </ItemGroup>
+
+  <!--
+    The compatibility shims are separate projects that nothing else deploys: build the ones the tests
+    exercise and copy Mod/Compat into the game's Stratum folder.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\Source\1.7\Compat\kentington.saveourship2\Stratum_SOS2.csproj">
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <Private>false</Private>
+    </ProjectReference>
+  </ItemGroup>
+
+  <Target Name="DeployCompatShims" AfterTargets="Build">
+    <ItemGroup>
+      <_CompatFile Include="..\..\Mod\Compat\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_CompatFile)" DestinationFiles="@(_CompatFile->'$(RimWorldDir)Mods\Stratum\Compat\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="StratumTestBridgeDll" Value="$(RimWorldDir)Mods\StratumTestBridge\1.7\Assemblies\SolarWeb.Stratum.TestBridge.dll" />
+    <AssemblyMetadata Include="StratumRepoRoot" Value="$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\..'))" />
+  </ItemGroup>
+
+</Project>

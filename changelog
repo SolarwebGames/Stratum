@@ -1,3 +1,27 @@
+0.13.19:
+Balance: Rooftop rotary turbine vents can no longer be placed in vacuum, scale down or stop cooling when exposed to vacuum, and breach room airtightness beneath them (in Odyssey and Save Our Ship 2).
+Balance: Air-dependent hanging roof buildings now respond to room vacuum: ceiling fans scale their breeze effectiveness smoothly with remaining air density (disabling in full vacuum), while hanging speakers and aeroponics misters stop functioning in vacuum.
+API: Added continuous ExteriorVacuumCheck and CellVacuumCheck hooks to MapHookRegistry for integration with space and atmosphere mods.
+Bug Fix: Rooftop solar generators and rooftop lightning rods disappeared from the build menu when using Better Architect Menu, because the compatibility patch pointed them at a removed category.
+Bug Fix: Hanging roof fixtures (such as hanging speakers) could stay permanently visible and ignore the roof fixture toggle while the roof overlay was enabled.
+UI: Broadcast station program selection tooltips, inspect readouts, and calming/sleep-aid hediff descriptions now explain each station's in-game effects.
+Bug Fix: Colonists reported "No Path" when trying to haul materials to, build, smooth, repair, clean, or remove roofs over room or cave corner walls.
+Bug Fix: Drop pods landing on unroofed ground next to a building damaged adjacent roof edges.
+Bug Fix: Hardened drop pod interception so modded or non-decoy skyfallers cannot be misidentified as empty decoys or lose quest tags, and unpatched zero-HP modded pods cannot bounce off weak roofs.
+Bug Fix: Fixed several causes of retractable roofs getting stuck: pausing on low power no longer draws full load or browns out the grid, idle consoles no longer draw power while switched off, wall-mounted consoles can be operated from adjacent cells, rapid re-toggling cancels stale pending placements, shrinking ring counts while closing no longer aborts the transition, and cut-corner rooms no longer block corner canopy tiles.
+Bug Fix: Roof textures loaded as missing red Xs when the mod was installed as a local copy or with a suffixed package ID.
+Bug Fix: Replacing an existing roof with a skylight (or vice versa) did not refresh the lighting overlay, leaving rooms visually dark until another redraw occurred.
+Minor Feature: Added a mod setting to keep stuffable roofs visible in the Architect menu even when none of their materials are in map stockpiles, for compatibility with off-map storage mods.
+UI: Clarified in the smoothed overhead mountain roof description that insect infestations can still spawn beneath it.
+Bug Fix: Minifying or uninstalling a ceiling fan (or other Stratum roof buildings, including with Minify Everything) could throw repeated NullReferenceException errors when ticked while unspawned.
+Performance: Eliminated LINQ, closure, and temporary list allocations in roof ingredient hauling AI and added early exits when scanning pawns and nearby roof frames.
+Performance: Optimized plant growth rate checks for Aeroponics Misters using squared distance checks, deferred room resolution, zero-growth early exits, and cached map tracker lookups.
+Performance: Optimized Greenhouse Gazing by checking cached region plant listers instead of scanning room cells every tick, deferring joy pathfinding until candidate selection, and removing per-tick companion list allocations.
+Performance: CleanSkylight WorkGiver now iterates tracked active skylight cells directly (with O(1) ShouldSkip when none exist) instead of scanning the entire home area.
+
+0.13.00:
+Updated to support RimWorld 1.7!
+
 0.12.21:
 Bug Fix: Roof health was rebuilt from the wrong maximum when loading a save, so roofs reinforced by another mod loaded damaged and colonists were sent to repair them.
 Bug Fix: Dubs Skylights frames healed a damaged skylight panel a little more with every reload.

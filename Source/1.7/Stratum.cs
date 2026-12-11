@@ -10,9 +10,11 @@ public class Stratum : Mod
   public const string Identifier = "SolarWeb.Stratum";
 
   public static StratumSettings Settings { get; private set; } = default!;
+  public static ModContentPack? ModContent { get; private set; }
 
   public Stratum(ModContentPack content) : base(content)
   {
+    ModContent = content;
     Settings = GetSettings<StratumSettings>();
   }
 
@@ -39,6 +41,9 @@ public class Stratum : Mod
     listingStandard.Gap();
 
     listingStandard.CheckboxLabeled("Stratum_ModSettings_EnableRoofLightningExplosions".Translate(), ref Settings.enableRoofLightningExplosions, Settings.enableRoofLightningExplosions ? "Stratum_ModSettings_RoofLightningExplosionsEnabled_Desc".Translate() : "Stratum_ModSettings_RoofLightningExplosionsDisabled_Desc".Translate());
+    listingStandard.Gap();
+
+    listingStandard.CheckboxLabeled("Stratum_ModSettings_ShowRoofsWithoutMaterials".Translate(), ref Settings.showRoofsWithoutMaterials, Settings.showRoofsWithoutMaterials ? "Stratum_ModSettings_ShowRoofsWithoutMaterialsEnabled_Desc".Translate() : "Stratum_ModSettings_ShowRoofsWithoutMaterialsDisabled_Desc".Translate());
     listingStandard.Gap(18f);
 
     Text.Font = GameFont.Medium;

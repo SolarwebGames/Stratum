@@ -23,7 +23,7 @@ public class OperateRetractableRoofConsole : JobDriver
     this.FailOn(() => Console.isTransitioning);
     this.FailOn(() => !Console.jobPending);
     
-    yield return Toils_Goto.GotoThing(TargetIndex.A, PathEndMode.InteractionCell);
+    yield return Toils_Goto.GotoThing(TargetIndex.A, PathEndMode.Touch);
 
     var operateToil = ToilMaker.MakeToil("OperateConsole");
     operateToil.initAction = () =>
@@ -37,7 +37,7 @@ public class OperateRetractableRoofConsole : JobDriver
     operateToil.defaultCompleteMode = ToilCompleteMode.Delay;
     operateToil.defaultDuration = 60;
     operateToil.WithProgressBarToilDelay(TargetIndex.A);
-    operateToil.FailOnCannotTouch(TargetIndex.A, PathEndMode.InteractionCell);
+    operateToil.FailOnCannotTouch(TargetIndex.A, PathEndMode.Touch);
     yield return operateToil;
 
     var finalizeToil = ToilMaker.MakeToil("InitiateTransition");

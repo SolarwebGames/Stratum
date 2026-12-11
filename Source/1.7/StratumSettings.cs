@@ -12,6 +12,7 @@ public class StratumSettings : ModSettings
   public float skylightTransmissionMultiplier = 1f;
   public bool enableLightningStrikesTargetRoofs = true;
   public bool enableRoofLightningExplosions = true;
+  public bool showRoofsWithoutMaterials = false;
   public bool enableSkylightLighting = true;
   public bool enableSkylightShadows = true;
   public bool enableDirtGraphics = true;
@@ -34,6 +35,7 @@ public class StratumSettings : ModSettings
     Scribe_Values.Look(ref skylightTransmissionMultiplier, "skylightTransmissionMultiplier", 1f);
     Scribe_Values.Look(ref enableLightningStrikesTargetRoofs, "enableLightningStrikesTargetRoofs", true);
     Scribe_Values.Look(ref enableRoofLightningExplosions, "enableRoofLightningExplosions", true);
+    Scribe_Values.Look(ref showRoofsWithoutMaterials, "showRoofsWithoutMaterials", false);
     Scribe_Values.Look(ref enableSkylightLighting, "enableSkylightLighting", true);
     Scribe_Values.Look(ref enableSkylightShadows, "enableSkylightShadows", true);
     Scribe_Values.Look(ref enableDirtGraphics, "enableDirtGraphics", true);

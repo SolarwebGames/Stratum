@@ -16,6 +16,7 @@
   <ShowRoofBuildingsToggleButton>Toggle visibility of roof-attached buildings.</ShowRoofBuildingsToggleButton>
   <MustPlaceOnRoof>Must be placed on a roof tile.</MustPlaceOnRoof>
   <RoofAttachmentNotSupported>Roof does not support this attachment type.</RoofAttachmentNotSupported>
+  <Stratum_CannotPlaceInVacuum>Cannot place in vacuum.</Stratum_CannotPlaceInVacuum>
   <Stratum_CannotBuildOverRooftopBuilding>Cannot build on upper level: Occupied by rooftop building below.</Stratum_CannotBuildOverRooftopBuilding>
   <Stratum_CannotPlaceRooftopUnderUpperLevel>Cannot place rooftop building: Covered by upper level floor above.</Stratum_CannotPlaceRooftopUnderUpperLevel>
   <Stratum_Alert_RoofOnFire>Roof on fire</Stratum_Alert_RoofOnFire>

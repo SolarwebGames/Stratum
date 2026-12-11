@@ -119,9 +119,13 @@ public class RoofFrame : Building, IThingHolder, IConstructible, IHaulEnroute, I
 
   public int ThingCountNeeded(ThingDef stuff)
   {
-    foreach (var cost in TotalMaterialCost())
+    var costs = TotalMaterialCost();
+    for (int i = 0; i < costs.Count; i++)
+    {
+      var cost = costs[i];
       if (cost.thingDef == stuff)
         return Mathf.Max(0, cost.count - resourceContainer.TotalStackCountOfDef(stuff));
+    }
     return 0;
   }
 
@@ -132,8 +136,12 @@ public class RoofFrame : Building, IThingHolder, IConstructible, IHaulEnroute, I
   public int GetSpaceRemainingWithEnroute(ThingDef stuff, Pawn haulingPawn)
   {
     int space = SpaceRemainingFor(stuff);
-    foreach (var pawn in Map.mapPawns.AllPawnsSpawned)
+    if (space <= 0 || Map == null) return Mathf.Max(0, space);
+
+    var pawns = Map.mapPawns.AllPawnsSpawned;
+    for (int i = 0; i < pawns.Count; i++)
     {
+      Pawn pawn = pawns[i];
       if (pawn == haulingPawn || pawn.jobs?.curJob == null) continue;
       var job = pawn.jobs.curJob;
 
@@ -142,20 +150,23 @@ public class RoofFrame : Building, IThingHolder, IConstructible, IHaulEnroute, I
         bool isTarget = job.targetB.Thing == this;
         if (!isTarget && job.targetQueueB != null)
         {
-          foreach (var t in job.targetQueueB)
+          var queueB = job.targetQueueB;
+          for (int j = 0; j < queueB.Count; j++)
           {
-            if (t.Thing == this) { isTarget = true; break; }
+            if (queueB[j].Thing == this) { isTarget = true; break; }
           }
         }
 
         if (isTarget && (pawn.carryTracker?.CarriedThing?.def == stuff || job.targetA.Thing?.def == stuff))
         {
           space -= job.count;
+          if (space <= 0) return 0;
         }
       }
       else if (job.def == JobDefOf.HaulToContainer && job.targetB.Thing == this && (pawn.carryTracker?.CarriedThing?.def == stuff || job.targetA.Thing?.def == stuff))
       {
         space -= job.count;
+        if (space <= 0) return 0;
       }
     }
     return Mathf.Max(0, space);
@@ -163,8 +174,12 @@ public class RoofFrame : Building, IThingHolder, IConstructible, IHaulEnroute, I
 
   public bool HasAllMaterials()
   {
-    foreach (var cost in TotalMaterialCost())
-      if (ThingCountNeeded(cost.thingDef) > 0) return false;
+    var costs = TotalMaterialCost();
+    for (int i = 0; i < costs.Count; i++)
+    {
+      var cost = costs[i];
+      if (cost.count > resourceContainer.TotalStackCountOfDef(cost.thingDef)) return false;
+    }
     return true;
   }
 

@@ -56,7 +56,7 @@
   <ThingDef ParentName="SolarWeb_Stratum_RoofBuildableBase">
     <defName>SolarWeb-Stratum-RoofOverheadMountainSmoothed_Buildable</defName>
     <label>smoothed overhead mountain</label>
-    <description>A massive thickness of solid rock, smoothed to a clean finish.</description>
+    <description>A massive thickness of solid rock, smoothed to a clean finish. Remains a thick natural mountain roof, so insect infestations can still spawn beneath it.</description>
     <statBases>
       <MaxHitPoints>2000</MaxHitPoints>
       <Beauty>2</Beauty>
@@ -75,7 +75,7 @@
   <SolarWeb.Stratum.Defs.StratumRoofDef>
     <defName>SolarWeb-Stratum-RoofOverheadMountainSmoothed</defName>
     <label>smoothed overhead mountain</label>
-    <description>A massive thickness of solid rock, smoothed to a clean finish.</description>
+    <description>A massive thickness of solid rock, smoothed to a clean finish. Remains a thick natural mountain roof, so insect infestations can still spawn beneath it.</description>
     <isThickRoof>true</isThickRoof>
     <isNatural>true</isNatural>
     <filthLeaving>Filth_RubbleBuilding</filthLeaving>

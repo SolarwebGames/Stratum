@@ -4,6 +4,7 @@ using Verse;
 using Verse.AI;
 
 using SolarWeb.Stratum.MapComponents;
+using SolarWeb.Stratum.Utilities;
 
 namespace SolarWeb.Stratum.AI.JobDrivers;
 
@@ -21,7 +22,7 @@ public class RepairCustomRoof : JobDriver
 
   protected override IEnumerable<Toil> MakeNewToils()
   {
-    this.FailOn(() => !pawn.CanReach(Cell, PathEndMode.Touch, Danger.Deadly));
+    this.FailOn(() => !RoofReachUtility.CanReachRoofCell(pawn, Cell, Danger.Deadly, job.playerForced));
     this.FailOn(() => pawn.Faction == Faction.OfPlayer && !pawn.Map.areaManager.Home[Cell] && !job.playerForced);
     this.FailOn(() =>
     {
@@ -29,7 +30,9 @@ public class RepairCustomRoof : JobDriver
       return grid == null || grid.GetHitPoints(Cell) <= 0;
     });
 
-    yield return Toils_Goto.GotoCell(TargetIndex.A, PathEndMode.Touch);
+    yield return TargetB.IsValid
+      ? Toils_Goto.GotoCell(TargetIndex.B, PathEndMode.OnCell)
+      : RoofReachUtility.MakeGotoRoofCellToil(() => Cell, Danger.Deadly);
 
     Toil repair = ToilMaker.MakeToil("MakeNewToils");
     repair.defaultCompleteMode = ToilCompleteMode.Never;
@@ -66,7 +69,7 @@ public class RepairCustomRoof : JobDriver
             }
           }
         };
-    repair.FailOnCannotTouch(TargetIndex.A, PathEndMode.Touch);
+    repair.FailOn(() => !pawn.Position.AdjacentTo8WayOrInside(Cell));
     repair.WithEffect(EffecterDefOf.ConstructMetal, TargetIndex.A);
 
     yield return repair;

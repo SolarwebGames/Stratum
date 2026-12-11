@@ -40,6 +40,8 @@ public class RoofFire : Fire
 
   protected override void TickInterval(int delta)
   {
+    if (!Spawned || Map == null) return;
+
     int ticksSinceSpawn = ticksSinceSpawnRef(this);
     ticksSinceSpawn += delta;
     ticksSinceSpawnRef(this) = ticksSinceSpawn;
@@ -84,6 +86,8 @@ public class RoofFire : Fire
 
   private void DoRoofFireComplexCalcs()
   {
+    if (!Spawned || Map == null) return;
+
     Map map = Map;
     IntVec3 pos = Position;
     RoofDef roof = map.roofGrid.RoofAt(pos);

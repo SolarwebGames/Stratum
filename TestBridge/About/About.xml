@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Developer-only mod carrying Stratum's in-game RimTestBridge tests. It is never published: a Debug
+  build of TestBridge/Stratum.TestBridge.csproj deploys it to <RimWorld>/Mods/StratumTestBridge, and
+  Tests/Stratum.Tests adds it to its isolated test profile. Keeping it out of Stratum's own folder
+  means the published mod has no trace of the bridge (and no LoadFolders entry for a folder that
+  isn't shipped, which the Workshop uploader rejects).
+-->
+<ModMetaData>
+  <name>Stratum Tests (RimTestBridge)</name>
+  <packageId>SolarWeb.Stratum.TestBridge</packageId>
+  <author>SolarWeb Studios</author>
+  <supportedVersions>
+    <li>1.7</li>
+  </supportedVersions>
+  <modDependencies>
+    <li>
+      <packageId>SolarWeb.RimTestBridge</packageId>
+      <displayName>RimTestBridge</displayName>
+    </li>
+    <li>
+      <packageId>SolarWeb.Stratum</packageId>
+      <displayName>Stratum</displayName>
+    </li>
+  </modDependencies>
+  <loadAfter>
+    <li>SolarWeb.RimTestBridge</li>
+    <li>SolarWeb.Stratum</li>
+  </loadAfter>
+  <description>Stratum's in-game tests for RimTestBridge. A development tool; not for players.</description>
+</ModMetaData>

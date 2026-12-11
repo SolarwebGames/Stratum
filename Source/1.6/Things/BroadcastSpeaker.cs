@@ -3,6 +3,7 @@ using RimWorld;
 using Verse;
 
 using HediffDefOf = SolarWeb.Stratum.DefOf.HediffDefOf;
+using SolarWeb.Stratum.Utilities;
 
 namespace SolarWeb.Stratum.Things;
 
@@ -27,10 +28,19 @@ public class BroadcastSpeaker : Building
     powerComp = GetComp<CompPowerTrader>();
   }
 
+  public override void DeSpawn(DestroyMode mode = DestroyMode.Vanish)
+  {
+    base.DeSpawn(mode);
+    connectedTransmitter = null;
+    powerComp = null;
+  }
+
   public override void TickRare()
   {
     base.TickRare();
+    if (!Spawned || Map == null) return;
     if (powerComp == null || !powerComp.PowerOn) return;
+    if (!RoofBuildings.AllowsVacuum(def) && AtmosphereUtility.IsCellInVacuum(Position, Map)) return;
 
     PowerNet net = powerComp.PowerNet;
     if (net == null) return;
@@ -108,7 +118,15 @@ public class BroadcastSpeaker : Building
   public override string GetInspectString()
   {
     string baseText = base.GetInspectString();
-    if (powerComp == null || !powerComp.PowerOn) return baseText;
+    if (!Spawned || Map == null) return baseText;
+
+    bool inVacuum = !RoofBuildings.AllowsVacuum(def) && AtmosphereUtility.IsCellInVacuum(Position, Map);
+    if (powerComp == null || !powerComp.PowerOn)
+    {
+      if (!inVacuum) return baseText;
+      string vacuumNotice = "SolarWeb_Stratum_CannotFunctionInVacuum".Translate();
+      return string.IsNullOrEmpty(baseText) ? vacuumNotice : baseText + "\n" + vacuumNotice;
+    }
 
     PowerNet net = powerComp.PowerNet;
     BroadcastTransmitter? transmitter = net != null ? FindTransmitterOnNet(net) : null;
@@ -120,11 +138,18 @@ public class BroadcastSpeaker : Building
 
     string text = baseText + "\n" + connStatus;
 
+    if (inVacuum)
+    {
+      text += "\n" + "SolarWeb_Stratum_CannotFunctionInVacuum".Translate();
+      return text;
+    }
+
     if (isConnected && transmitter!.currentProgram != BroadcastProgram.None)
     {
       string programName = transmitter.GetTranslatedProgramName(transmitter.currentProgram);
       string activeText = "SolarWeb_Stratum_ActiveProgram".Translate(programName);
       text += "\n" + activeText;
+      text += "\n" + "SolarWeb_Stratum_ProgramEffectLine".Translate(transmitter.GetTranslatedProgramEffect(transmitter.currentProgram));
 
       if (!string.IsNullOrEmpty(transmitter.currentBroadcastDescription))
       {
@@ -138,6 +163,7 @@ public class BroadcastSpeaker : Building
   public override void DrawExtraSelectionOverlays()
   {
     base.DrawExtraSelectionOverlays();
+    if (!Spawned || Map == null) return;
     GenDraw.DrawRadiusRing(Position, MaxEffectRadius);
   }
 }

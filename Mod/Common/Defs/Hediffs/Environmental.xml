@@ -6,11 +6,14 @@
     <description>A cool breeze from a ceiling fan makes the heat more tolerable.</description>
     <hediffClass>HediffWithComps</hediffClass>
     <isBad>false</isBad>
+    <initialSeverity>1.0</initialSeverity>
+    <maxSeverity>1.0</maxSeverity>
     <comps>
       <li Class="HediffCompProperties_Disappears" />
     </comps>
     <stages>
       <li>
+        <multiplyStatChangesBySeverity>true</multiplyStatChangesBySeverity>
         <statOffsets>
           <ComfyTemperatureMax>5</ComfyTemperatureMax>
           <ComfyTemperatureMin>5</ComfyTemperatureMin>
