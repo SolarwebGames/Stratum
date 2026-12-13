@@ -156,6 +156,41 @@ public sealed class ReachabilityTests
     yield return t.Until(() => coating.GetCoatingOpacity(corner) <= SkylightCoating.CleanThreshold, 5000, "the corner skylight is cleaned");
   }
 
+  [BridgeTest(Category = Cat.Stratum, MaxTicks = 6000)]
+  public IEnumerator CleanSkylight_OverHydroponicsBasins(BridgeTestContext t)
+  {
+    a = Arena.Claim(t.RequireMap, 10);
+    var interior = a.Room(new CellRect(a.Origin.x + 2, a.Origin.z + 2, 4, 5), StratumRoofs.RoofGlass);
+    for (int dx = 0; dx < 3; dx++)
+    {
+      a.Spawn("HydroponicsBasin", new IntVec3(interior.minX + dx, 0, interior.minZ + 1), rot: Rot4.North);
+    }
+    foreach (var c in interior) a.Home(c);
+    pawn = a.Colonist(new IntVec3(interior.maxX, 0, interior.maxZ));
+    a.ClearWeather();
+    a.Settle();
+
+    var target = new IntVec3(interior.minX + 1, 0, interior.minZ + 1);
+    t.Assert(!target.Standable(a.Map), "precondition: hydroponics basin cell is not Standable");
+    t.Assert(target.WalkableBy(a.Map, pawn), "precondition: hydroponics basin cell is walkable");
+    foreach (var offset in GenAdj.AdjacentCells)
+    {
+      t.Assert(!(target + offset).Standable(a.Map), "precondition: no adjacent cell is Standable");
+    }
+
+    var coating = a.Map.GetComponent<SkylightCoating>();
+    coating.SetDirtLevel(target, 0.8f);
+    t.Assert(coating.GetCoatingOpacity(target) > SkylightCoating.CleanThreshold, "the skylight over the hydroponics basin is dirty");
+
+    var giver = Arena.Giver<Givers.CleanSkylight>();
+    t.Assert(giver.HasJobOnCell(pawn, target, forced: true), "the cleaning work giver has a job over the hydroponics basin");
+    var job = giver.JobOnCell(pawn, target, forced: true);
+    t.NotNull(job, "clean skylight over hydroponics basin returns a job instead of No Path");
+
+    Arena.Order(pawn, job!);
+    yield return t.Until(() => coating.GetCoatingOpacity(target) <= SkylightCoating.CleanThreshold, 5000, "the skylight over the hydroponics basin is cleaned");
+  }
+
 
   private RoofFrame PlaceFrame(IntVec3 cell, bool withMaterials)
   {

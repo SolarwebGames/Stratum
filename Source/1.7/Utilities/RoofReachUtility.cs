@@ -23,32 +23,56 @@ public static class RoofReachUtility
     if (pawn == null || pawn.Map == null || !targetCell.InBounds(pawn.Map)) return false;
     Map map = pawn.Map;
 
-    if (IsValidStandCell(pawn, map, targetCell, maxDanger, forced))
+    if (IsValidStandCell(pawn, map, targetCell, maxDanger, forced, requireStandable: true))
     {
       standCell = targetCell;
       return true;
     }
 
-    IntVec3 best = IntVec3.Invalid;
-    int bestScore = int.MaxValue;
+    IntVec3 bestStandable = IntVec3.Invalid;
+    int bestStandableScore = int.MaxValue;
+    IntVec3 bestWalkable = IntVec3.Invalid;
+    int bestWalkableScore = int.MaxValue;
+
+    if (IsValidStandCell(pawn, map, targetCell, maxDanger, forced, requireStandable: false))
+    {
+      int distSq = (targetCell - pawn.Position).LengthHorizontalSquared;
+      bestWalkable = targetCell;
+      bestWalkableScore = distSq * 3;
+    }
+
     for (int i = 0; i < 8; i++)
     {
       IntVec3 adj = targetCell + GenAdj.AdjacentCells[i];
-      if (!IsValidStandCell(pawn, map, adj, maxDanger, forced)) continue;
+      if (!IsValidStandCell(pawn, map, adj, maxDanger, forced, requireStandable: false)) continue;
 
       int distSq = (adj - pawn.Position).LengthHorizontalSquared;
       // Prefer cardinal over diagonal at equal distance, while still allowing diagonal corner access.
-      int score = distSq * 2 + (i >= 4 ? 1 : 0);
-      if (score < bestScore)
+      int score = distSq * 3 + (i >= 4 ? 2 : 1);
+      if (adj.StandableBy(map, pawn))
       {
-        bestScore = score;
-        best = adj;
+        if (score < bestStandableScore)
+        {
+          bestStandableScore = score;
+          bestStandable = adj;
+        }
+      }
+      else if (score < bestWalkableScore)
+      {
+        bestWalkableScore = score;
+        bestWalkable = adj;
       }
     }
 
-    if (best.IsValid)
+    if (bestStandable.IsValid)
     {
-      standCell = best;
+      standCell = bestStandable;
+      return true;
+    }
+
+    if (bestWalkable.IsValid)
+    {
+      standCell = bestWalkable;
       return true;
     }
 
@@ -84,10 +108,10 @@ public static class RoofReachUtility
     return toil;
   }
 
-  private static bool IsValidStandCell(Pawn pawn, Map map, IntVec3 c, Danger maxDanger, bool forced)
+  private static bool IsValidStandCell(Pawn pawn, Map map, IntVec3 c, Danger maxDanger, bool forced, bool requireStandable)
   {
     return c.InBounds(map)
-      && c.Standable(map)
+      && (requireStandable ? c.StandableBy(map, pawn) : c.WalkableBy(map, pawn))
       && (forced || !c.IsForbidden(pawn))
       && pawn.CanReach(c, PathEndMode.OnCell, maxDanger);
   }

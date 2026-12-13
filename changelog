@@ -1,3 +1,6 @@
+0.13.20:
+Bug Fix: Colonists could report "No Path" when trying to clean skylights or perform other roof work over hydroponics basins and other pass-through buildings surrounded by non-standable cells.
+
 0.13.19:
 Balance: Rooftop rotary turbine vents can no longer be placed in vacuum, scale down or stop cooling when exposed to vacuum, and breach room airtightness beneath them (in Odyssey and Save Our Ship 2).
 Balance: Air-dependent hanging roof buildings now respond to room vacuum: ceiling fans scale their breeze effectiveness smoothly with remaining air density (disabling in full vacuum), while hanging speakers and aeroponics misters stop functioning in vacuum.
