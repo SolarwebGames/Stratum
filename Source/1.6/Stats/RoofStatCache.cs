@@ -6,14 +6,13 @@ using Verse;
 using SolarWeb.Stratum.DefModExtensions;
 using SolarWeb.Stratum.Graphics;
 using SolarWeb.Stratum.Hooks;
+using SolarWeb.Stratum.MapComponents;
 
 namespace SolarWeb.Stratum.Stats;
 
 [StaticConstructorOnStartup]
 public static class RoofStatCache
 {
-  private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Map, MapComponents.RoofIntegrityGrid> integrityGridCache = new();
-
   private static readonly Dictionary<int, float> baseBeautyCache = [];
   private static readonly Dictionary<int, float> baseWealthCache = [];
   private static readonly Dictionary<int, float> cleanlinessCache = [];
@@ -511,11 +510,7 @@ public static class RoofStatCache
   {
     if (map != null && cell.IsValid)
     {
-      if (!integrityGridCache.TryGetValue(map, out var integrity))
-      {
-        integrity = map.GetComponent<MapComponents.RoofIntegrityGrid>();
-        integrityGridCache.Add(map, integrity);
-      }
+      var integrity = map.CachedIntegrityGrid() ??= map.GetComponent<RoofIntegrityGrid>();
       var tint = integrity?.GetGlassTint(cell);
       if (tint.HasValue) return tint.Value;
     }

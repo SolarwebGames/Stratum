@@ -41,6 +41,10 @@
       <HintPath>$(RimWorldDir)Waylith.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="Waylith.Injection">
+      <HintPath>$(RimWorldDir)Waylith.Injection.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
   </ItemGroup>
 
   <ItemGroup Condition=" '$(UseLocalRimWorld17)' != 'true' ">

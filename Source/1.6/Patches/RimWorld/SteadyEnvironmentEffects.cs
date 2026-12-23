@@ -1,6 +1,5 @@
 using HarmonyLib;
 using RimWorld;
-using System.Runtime.CompilerServices;
 using UnityEngine;
 using Verse;
 using Verse.Noise;
@@ -24,8 +23,6 @@ public static class SteadyEnvironmentEffects_Patch
   private static readonly AccessTools.FieldRef<SteadyEnvironmentEffects, float> OutdoorMeltAmountRef =
     AccessTools.FieldRefAccess<SteadyEnvironmentEffects, float>("outdoorMeltAmount");
 
-  private static readonly ConditionalWeakTable<Map, SkylightCoating> CoatingCache = [];
-
   [HarmonyPatch("DoCellSteadyEffects")]
   [HarmonyPostfix]
   public static void DoCellSteadyEffects_Postfix(SteadyEnvironmentEffects __instance, IntVec3 c, Map ___map)
@@ -36,7 +33,7 @@ public static class SteadyEnvironmentEffects_Patch
     float meltAmount = OutdoorMeltAmountRef(__instance);
     if (snowRate <= 0.001f && meltAmount <= 0f) return;
 
-    var coating = GetCoating(___map);
+    var coating = GlowGrid_Patch.CoatingFor(___map);
     if (coating == null) return;
 
     var roof = ___map.roofGrid.RoofAt(c);
@@ -61,14 +58,5 @@ public static class SteadyEnvironmentEffects_Patch
     {
       coating.SetSnowLevel(idx, c, newSnow);
     }
-  }
-
-  private static SkylightCoating? GetCoating(Map map)
-  {
-    if (CoatingCache.TryGetValue(map, out var coating)) return coating;
-
-    coating = map.GetComponent<SkylightCoating>();
-    if (coating != null) CoatingCache.Add(map, coating);
-    return coating;
   }
 }

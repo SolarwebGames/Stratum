@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using HarmonyLib;
 using RimWorld;
 using Verse;
@@ -10,15 +9,9 @@ namespace SolarWeb.Stratum.Patches;
 [HarmonyPatch(typeof(Plant))]
 public static class Plant_Patch
 {
-  private static readonly ConditionalWeakTable<Map, GrowthBoosterTracker> trackerCache = new();
-
   private static GrowthBoosterTracker? TrackerFor(Map map)
   {
-    if (trackerCache.TryGetValue(map, out var tracker)) return tracker;
-
-    var resolved = map.GetComponent<GrowthBoosterTracker>();
-    if (resolved != null) trackerCache.Add(map, resolved);
-    return resolved;
+    return map.CachedGrowthBoosters() ??= map.GetComponent<GrowthBoosterTracker>();
   }
 
   private static GrowthBooster? FindBestBooster(Plant plant, out float bestFactor)
