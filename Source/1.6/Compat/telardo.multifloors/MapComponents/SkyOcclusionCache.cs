@@ -44,6 +44,8 @@ public class SkyOcclusionCache(Map map) : MapComponent(map)
     return component;
   }
 
+  internal static void ClearLookup() => lookup.Clear();
+
   public override void MapRemoved()
   {
     base.MapRemoved();

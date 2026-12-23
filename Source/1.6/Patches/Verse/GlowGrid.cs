@@ -107,17 +107,9 @@ public static class GlowGrid_Patch
 
   // GroundGlowAt is one of the hottest methods in the game; the Map overload of
   // GetEffectiveTransparency does a GetComponent list scan, so resolve the coating once per map.
-  private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Map, SkylightCoating> coatingCache = new();
-
   public static SkylightCoating? CoatingFor(Map map)
   {
-    if (coatingCache.TryGetValue(map, out var coating)) return coating;
-
-    var resolved = map.GetComponent<SkylightCoating>();
-    // A null component cannot be memoised in a ConditionalWeakTable, but every map gets one, so
-    // the uncached path is effectively unreachable rather than hot.
-    if (resolved != null) coatingCache.Add(map, resolved);
-    return resolved;
+    return map.CachedCoating() ??= map.GetComponent<SkylightCoating>();
   }
 }
 

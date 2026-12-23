@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using RimWorld;
 using UnityEngine;
 using Verse;
+using SolarWeb.Stratum.MapComponents;
 
 namespace SolarWeb.Stratum.Hooks;
 
@@ -41,8 +42,6 @@ public class MapHookRegistry : MapComponent
     CellVacuumCheck
   }
 
-  private static readonly Dictionary<Map, MapHookRegistry> cache = [];
-
   private readonly Dictionary<HookId, object> instanceHooks = [];
 
   private static readonly Dictionary<HookId, object> globalHooks = [];
@@ -50,33 +49,12 @@ public class MapHookRegistry : MapComponent
   public static MapHookRegistry? Get(Map map)
   {
     if (map == null) return null;
-    if (cache.TryGetValue(map, out var registry))
-    {
-      return registry;
-    }
-    var component = map.GetComponent<MapHookRegistry>();
-    if (component != null)
-    {
-      cache[map] = component;
-    }
-    return component;
+    return map.HookRegistry() ??= map.GetComponent<MapHookRegistry>();
   }
 
   public MapHookRegistry(Map map) : base(map)
   {
-    cache[map] = this;
-  }
-
-  public override void MapRemoved()
-  {
-    base.MapRemoved();
-    cache.Remove(map);
-  }
-
-  public override void FinalizeInit()
-  {
-    base.FinalizeInit();
-    cache[map] = this;
+    map.HookRegistry() = this;
   }
 
   public void Register<T>(HookId hookId, T handler) where T : Delegate

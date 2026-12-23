@@ -7,8 +7,6 @@ namespace SolarWeb.Stratum.MapComponents;
 
 public class RoofBuildingTracker : MapComponent
 {
-  private static readonly Dictionary<Map, RoofBuildingTracker> cache = [];
-
   private bool lastShowRoofBuildings;
   private bool lastIsPlacingOrDesignating;
   private bool lastShowRoofOverlay;
@@ -31,27 +29,17 @@ public class RoofBuildingTracker : MapComponent
   public static RoofBuildingTracker? Get(Map? map)
   {
     if (map == null) return null;
-    if (cache.TryGetValue(map, out var tracker))
-    {
-      return tracker;
-    }
-    tracker = map.GetComponent<RoofBuildingTracker>();
-    if (tracker != null)
-    {
-      cache[map] = tracker;
-    }
-    return tracker;
+    return map.BuildingTracker() ??= map.GetComponent<RoofBuildingTracker>();
   }
 
   public RoofBuildingTracker(Map map) : base(map)
   {
-    cache[map] = this;
+    map.BuildingTracker() = this;
   }
 
   public override void FinalizeInit()
   {
     base.FinalizeInit();
-    cache[map] = this;
     var registry = MapHookRegistry.Get(map);
     if (registry != null)
     {
@@ -85,7 +73,6 @@ public class RoofBuildingTracker : MapComponent
   public override void MapRemoved()
   {
     base.MapRemoved();
-    cache.Remove(map);
     pendingRoofLoss.Clear();
     airtightnessBreachers.Clear();
     airtightnessBreacherSet.Clear();
