@@ -11,6 +11,9 @@ namespace SolarWeb.Stratum.Graphics;
 [StaticConstructorOnStartup]
 public class LightPoolRenderer : SectionLayer
 {
+  // DrawMesh copies the values, so the block can be changed and reused after each call.
+  private static readonly MaterialPropertyBlock propertyBlock = new();
+
   private static Material? poolMat;
   public static Material PoolMat
   {
@@ -44,7 +47,6 @@ public class LightPoolRenderer : SectionLayer
     LayerSubMesh subMesh = GetSubMesh(PoolMat);
     if (subMesh == null || subMesh.verts.Count == 0 || !subMesh.finalized || subMesh.disabled) return;
 
-    var propertyBlock = new MaterialPropertyBlock();
     propertyBlock.SetColor("_Color", new Color(skyGlow, skyGlow, skyGlow, skyGlow));
 
     UnityEngine.Graphics.DrawMesh(subMesh.mesh, Matrix4x4.identity, PoolMat, subMesh.renderLayer, null, 0, propertyBlock);

@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -35,11 +34,7 @@ public class RoofShadowsRenderer : SectionLayer_Dynamic
   }
 
   private Vector2 lastShadowOffset = new(-9999f, -9999f);
-  private int lastBuildingsVersion = -1;
-  private static readonly Dictionary<int, int> buildingsVersionByMap = new();
-
-  private static int lastFrame = -1;
-  private static readonly Dictionary<int, CellRect> cachedRects = new();
+  private bool hasShadows;
 
   public RoofShadowsRenderer(Section section) : base(section)
   {
@@ -53,43 +48,7 @@ public class RoofShadowsRenderer : SectionLayer_Dynamic
     Map map = Map;
     if (map == null) return false;
 
-    Vector2 sunShadowVec = GenCelestial.GetLightSourceInfo(map, GenCelestial.LightType.Shadow).vector;
-    Vector2 offset = sunShadowVec * 0.12f;
-
-    CellRect expandedRect = GetShadowsViewRect(map, view, offset);
-    return section.CellRect.Overlaps(expandedRect);
-  }
-
-  private static CellRect GetShadowsViewRect(Map map, CellRect rect, Vector2 offset)
-  {
-    int currentFrame = RealTime.frameCount;
-    int mapId = map.uniqueID;
-    if (lastFrame == currentFrame && cachedRects.TryGetValue(mapId, out CellRect cached))
-    {
-      return cached;
-    }
-
-    if (offset.x < 0f)
-    {
-      rect.maxX -= Mathf.FloorToInt(offset.x);
-    }
-    else
-    {
-      rect.minX -= Mathf.CeilToInt(offset.x);
-    }
-
-    if (offset.y < 0f)
-    {
-      rect.maxZ -= Mathf.FloorToInt(offset.y);
-    }
-    else
-    {
-      rect.minZ -= Mathf.CeilToInt(offset.y);
-    }
-
-    lastFrame = currentFrame;
-    cachedRects[mapId] = rect.ClipInsideMap(map);
-    return cachedRects[mapId];
+    return section.CellRect.Overlaps(SkylightShadowFrame.ExpandView(map, view));
   }
 
   public override void DrawLayer()
@@ -101,17 +60,7 @@ public class RoofShadowsRenderer : SectionLayer_Dynamic
 
     TryRebuildShadows();
 
-    float shadowStrength = GenCelestial.CurShadowStrength(map);
-    bool isDay = GenCelestial.IsDaytime(GenCelestial.CurCelestialSunGlow(map));
-    if (!isDay)
-    {
-      shadowStrength *= 0.3f;
-    }
-
-    if (shadowStrength <= 0.01f) return;
-
-    var propertyBlock = new MaterialPropertyBlock();
-    propertyBlock.SetColor("_Color", new Color(1f, 1f, 1f, shadowStrength));
+    if (!hasShadows || !SkylightShadowFrame.TryGetPropertyBlock(map, out var propertyBlock)) return;
 
     int count = subMeshes.Count;
     for (int i = 0; i < count; i++)
@@ -129,36 +78,24 @@ public class RoofShadowsRenderer : SectionLayer_Dynamic
     Map map = Map;
     if (map == null || map.roofGrid == null) return;
 
-    Vector2 sunShadowVec = GenCelestial.GetLightSourceInfo(map, GenCelestial.LightType.Shadow).vector;
-    Vector2 offset = sunShadowVec * 0.12f;
-
-    int mapId = map.uniqueID;
-    int currentBuildingsVersion = buildingsVersionByMap.TryGetValue(mapId, out int v) ? v : 0;
-
-    if (lastBuildingsVersion == currentBuildingsVersion && (offset - lastShadowOffset).sqrMagnitude < 0.04f * 0.04f)
-    {
-      return;
-    }
+    Vector2 offset = SkylightShadowFrame.GetOffset(map);
+    if ((offset - lastShadowOffset).sqrMagnitude < 0.04f * 0.04f) return;
 
     RebuildShadowMesh(map, offset);
-
     lastShadowOffset = offset;
-    lastBuildingsVersion = currentBuildingsVersion;
   }
 
   public override void Regenerate()
   {
     ClearSubMeshes(MeshParts.All);
-    Map map = Map;
-    if (map == null) return;
-
-    buildingsVersionByMap[map.uniqueID] = (buildingsVersionByMap.TryGetValue(map.uniqueID, out int v) ? v : 0) + 1;
+    hasShadows = false;
     lastShadowOffset = new Vector2(-9999f, -9999f);
   }
 
   private void RebuildShadowMesh(Map map, Vector2 offset)
   {
     ClearSubMeshes(MeshParts.All);
+    hasShadows = false;
     if (!Stratum.Settings.enableSkylightShadows) return;
 
     var skylightDirt = map.GetComponent<MapComponents.SkylightCoating>();
@@ -248,6 +185,7 @@ public class RoofShadowsRenderer : SectionLayer_Dynamic
 
   private void DrawQuadCustom(Vector3 center, Vector2 size, Material mat, Color color, Rot4 rot, Vector2[]? uvArray = null, Color[]? vertexColors = null)
   {
+    hasShadows = true;
     LayerSubMesh subMesh = GetSubMesh(mat);
     int vCount = subMesh.verts.Count;
 
