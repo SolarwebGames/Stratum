@@ -39,7 +39,7 @@ public class SkylightShadowsRenderer : SectionLayer_Dynamic
 
   public SkylightShadowsRenderer(Section section) : base(section)
   {
-    relevantChangeTypes = (ulong)MapMeshFlagDefOf.Roofs | (ulong)MapMeshFlagDefOf.FogOfWar;
+    relevantChangeTypes = (ulong)MapMeshFlagDefOf.Roofs | (ulong)MapMeshFlagDefOf.FogOfWar | (ulong)MapMeshFlagDefOf.Buildings;
   }
 
   public override bool Visible => Stratum.Settings.enableSkylightShadows;
